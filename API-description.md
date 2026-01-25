@@ -62,7 +62,17 @@ A really short version of an overview for the RESTful Web API could be:
 
 :pencil2: *Write your description here*
 
----
+The Learnia API is a RESTful web service that transforms passive course materials into interactive, AI-powered learning experiences. Students and educators often struggle with extracting meaningful understanding from lengthy lecture slides, PDFs, and dense academic content. This API addresses these challenges by providing intelligent automation services that explain complex concepts, answer questions based on the content, and generate personalized study materials when needed.
+
+The Learnia API serves as the backend intelligence layer in a larger educational technology system. It is designed as a standalone web service that processes uploaded course documents (PDFs, PowerPoint presentations, text files), structures them into searchable text chunks, and provides AI-powered endpoints that clients can consume through standard HTTP methods. While the API handles document processing, content analysis, and AI inference internally, separate client applications—such as web interfaces for students, mobile apps, instructor dashboards, or Learning Management System (LMS) plugins—use these services to provide the actual user experience.
+
+Motivation: Traditional study methods require students to manually create summaries, flashcards, and practice questions, which can be very time-consuming and slow down the learning process. By automating content structuring and providing on-demand AI-generated explanations, the Learnia API enables students to spend more time understanding concepts rather than organizing materials. Instructors can also benefit from the system by seeing which topics students ask about most, which can help them identify difficult areas that may need more explanation or changes in teaching.
+
+The API follows REST architectural principles including resource-based design, stateless communication, and standard HTTP methods. This makes it easy to integrate with existing educational platforms and scalable for use in multiple institutions. The design prioritizes developer experience through consistent URL patterns, comprehensive error responses with proper HTTP status codes, and version-controlled endpoints to prevent breaking changes.
+
+Role in the larger system:
+Learnia API is only one component of a larger learning platform. Other components, such as web or mobile clients and LMS systems, will handle user interfaces and authentication. Learnia is responsible for storing learning content, processing documents, and providing AI-based learning services through a standardized web API.
+
 
 
 ## Main concepts and relations
