@@ -154,7 +154,12 @@ How it interacts with the API:
 * Presents interactive multiple-choice interface with timed responses
 * Submits answers: POST /api/v1/quizzes/{quizId}/attempts
 * Displays results with explanations for incorrect answers
+5. Content Search:
+* Performs semantic search: GET /api/v1/chunks?search={query}&courseId={id}
+* Displays ranked results across all enrolled course materials
+* Highlights matching content with source document links
 
+User Value: Students can upload lecture slides at the start of each week, immediately ask questions about confusing concepts covered in class, generate unlimited practice quizzes tailored to upcoming exams, and search across all their course materials from a single interface without switching between multiple applications.
 
 ## Related work
 <details>
