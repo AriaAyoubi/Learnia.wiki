@@ -242,8 +242,24 @@ The purpose of this task is to get more familiar with what an API is. This will 
 
 :pencil2: *Write your text here*
 
----
+**API Classification and Offerings**
 
+The Learnia API is classified as an AI-powered educational content processing and delivery API within the educational technology (EdTech) domain. It combines document management services, natural language processing capabilities, and generative AI inference to provide intelligent learning experiences. The API belongs to the same ecosystem as platforms like Quizlet API, Knowt, and QuizAPI.
+
+What Learnia API offers to client applications:
+
+1. **Document Intelligence Services**
+Clients upload unstructured course materials (PDFs, PowerPoint files) and receive structured, machine-readable content with automatically extracted topics, key concepts, and semantic embeddings. This eliminates the need for clients to implement their own document parsing and NLP pipelines.
+2. **Context-Aware Question Answering**
+Unlike simple keyword search APIs, Learnia provides intelligent Q&A by analyzing uploaded documents, retrieving relevant content chunks using semantic similarity, and generating natural language explanations tailored to student questions. Responses include citations to specific slides or document sections.
+3. **Automated Assessment Generation**
+The API generates quiz questions, multiple-choice options, correct answers, and detailed explanations from course content. This reduces manual assessment creation effort for instructors and provides unlimited practice opportunities for students. Questions can be filtered by difficulty level and topic.
+4. **Semantic Search and Content Discovery**
+Clients can search across course materials using natural language queries rather than exact keyword matching. The API returns ranked results based on semantic similarity using vector embeddings, enabling students to discover related concepts across different lectures and courses.
+5. **RESTful Standard Interface**
+All services follow REST architectural principles with predictable resource-based URLs, standard HTTP methods (GET, POST, PUT, DELETE), proper status codes (200, 201, 400, 401, 404, 500), and JSON request/response formats. This standardization makes integration straightforward for any client platform (web, mobile, desktop).
+6. **Versioned and Documented API**
+The API uses URL-based versioning (/api/v1/, /api/v2/) to prevent breaking changes in production systems. Comprehensive OpenAPI (Swagger) documentation provides interactive testing interfaces, request/response examples, and authentication details.
 # Use of AI
 
 ---
