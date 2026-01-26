@@ -175,7 +175,33 @@ How it interacts with the API:
    * Uploads document: POST /api/v1/documents with multipart/form-data
    * Polls processing status: GET /api/v1/documents/{docId}/status
 - No manual intervention required by instructors
+2. Batch Quiz Generation for Assessments:
+- Scheduled job runs weekly before exam periods
+- For each course module:
+   * Retrieves relevant documents: GET /api/v1/documents?courseId={id}&module={name}
+   * Generates quiz bank: POST /api/v1/quizzes/batch with parameters:
 
+   {
+
+  "documentIds": ["123", "456"],
+
+  "questionsPerTopic": 10,
+
+  "difficultyLevels": ["easy", "medium", "hard"]
+
+   }
+   
+   * Exports quiz data to LMS-compatible format (QTI, GIFT, CSV)
+   * Imports quiz bank into LMS quiz tool via LMS API
+3. Student Engagement Analytics:
+- Aggregates question data: GET /api/v1/questions?courseId={id}&dateFrom={date}
+- Analyzes which topics generate most questions (indicating confusion)
+- Retrieves quiz performance metrics: GET /api/v1/quizzes/analytics?courseId={id}
+- Generates instructor dashboard reports showing:
+   * Most frequently asked topics
+   * Average quiz scores per content chunk
+   * Student engagement trends over time
+- Pushes analytics to LMS instructor dashboard
 
 
 ## Related work
