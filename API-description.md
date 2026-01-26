@@ -269,7 +269,9 @@ The API uses URL-based versioning (/api/v1/, /api/v2/) to prevent breaking chang
 **Example Client: Using QuizAPI**
 
 QuizAPI is an existing SaaS platform that provides technical quiz questions across various topics (Linux, DevOps, programming languages).
+
 API documentation link: https://quizapi.io/docs
+
 If a similar educational platform were to integrate with Learnia API, the interaction would work as follows:
 
 How a quiz platform uses Learnia API:
@@ -285,6 +287,16 @@ How a quiz platform uses Learnia API:
         * Receives generated quiz with questions and options
    - Platform renders questions in its native UI format
    - Students submit answers through platform interface
+3. Answer Verification and Explanation:
+   * Platform fetches quiz results: GET /api/v1/quizzes/{quizId}
+   * Displays correct answers with AI-generated explanations
+   * Shows which content chunks were sources for each question
+   * Allows students to ask follow-up questions via POST /api/v1/questions
+4. Progress Tracking and Analytics:
+   * Platform aggregates quiz attempt data: GET /api/v1/quizzes/attempts?userId={id}
+   * Identifies weak topics based on performance metrics
+   * Generates personalized study recommendations
+   * Creates adaptive learning paths by requesting targeted quizzes on weak areas
 
 
 # Use of AI
