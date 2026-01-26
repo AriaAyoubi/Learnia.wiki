@@ -241,55 +241,42 @@ How it interacts with the API:
 
 User Value: Students can upload lecture slides at the start of each week, immediately ask questions about confusing concepts covered in class, generate unlimited practice quizzes tailored to upcoming exams, and search across all their course materials from a single interface without switching between multiple applications.
 
-**Machine-to-Machine Service: LMS Integration Connector**
+### Machine-to-Machine Service: Statistics Aggregation Service
 
-The Learnia LMS Connector is an automated backend service that connects the Learnia API with existing Learning Management Systems (Moodle, Canvas, Blackboard, or custom institutional platforms).
+The **Learnia Analytics Service** is a simple background service that periodically collects usage statistics from the Learnia API and generates reports for administrators and instructors.
 
-How it interacts with the API:
-1. Automated Document Synchronization:
-- Monitors LMS course folders using LMS-specific webhooks or scheduled polling
-- When instructors upload new materials to LMS:
-   * Downloads document from LMS storage
-   * Authenticates to Learnia: POST /api/v1/auth/token with service credentials
-   * Creates course if not exists: POST /api/v1/courses
-   * Uploads document: POST /api/v1/documents with multipart/form-data
-   * Polls processing status: GET /api/v1/documents/{docId}/status
-- No manual intervention required by instructors
-2. Batch Quiz Generation for Assessments:
-- Scheduled job runs weekly before exam periods
-- For each course module:
-   * Retrieves relevant documents: GET /api/v1/documents?courseId={id}&module={name}
-   * Generates quiz bank: POST /api/v1/quizzes/batch with parameters:
+**How it interacts with the API:**
 
-   {
+**1. Daily Statistics Collection:**
+* Runs once per day at midnight
+* Authenticates: `POST /api/v1/auth/token`
+* Fetches question count per course: `GET /api/v1/questions?groupBy=courseId&date={yesterday}`
+* Fetches quiz attempts: `GET /api/v1/quizzes/attempts?date={yesterday}`
+* Fetches new document uploads: `GET /api/v1/documents?uploadedDate={yesterday}`
 
-  "documentIds": ["123", "456"],
+**2. Report Generation:**
+* Aggregates collected data into daily report
+* Stores statistics in its own database
+* Calculates metrics:
+  * Most active courses (by question count)
+  * Average quiz scores per course
+  * Most frequently asked topics
+  * Document processing success rate
 
-  "questionsPerTopic": 10,
+**3. Instructor Dashboard:**
+* Exposes simple dashboard API for instructors
+* Provides weekly/monthly trend data
+* Generates CSV reports on demand
 
-  "difficultyLevels": ["easy", "medium", "hard"]
+**Implementation Details:**
+* Simple Spring Boot service with scheduled task (`@Scheduled(cron = "0 0 0 * * *")`)
+* Stores aggregated data in PostgreSQL
+* Makes read-only API calls to Learnia (only GET requests)
+* Runs independently - if it fails, main API continues working normally
 
-   }
-   
-   * Exports quiz data to LMS-compatible format (QTI, GIFT, CSV)
-   * Imports quiz bank into LMS quiz tool via LMS API
-3. Student Engagement Analytics:
-- Aggregates question data: GET /api/v1/questions?courseId={id}&dateFrom={date}
-- Analyzes which topics generate most questions (indicating confusion)
-- Retrieves quiz performance metrics: GET /api/v1/quizzes/analytics?courseId={id}
-- Generates instructor dashboard reports showing:
-   * Most frequently asked topics
-   * Average quiz scores per content chunk
-   * Student engagement trends over time
-- Pushes analytics to LMS instructor dashboard
-4. Intelligent Content Linking:
-- When students view a lecture in LMS:
-  * Fetches related chunks: GET /api/v1/chunks?relatedTo={chunkId}
-  * Queries similar questions: GET /api/v1/questions?similar={text}
-- Automatically creates "Related Materials" and "Common Questions" sections in LMS
-- Provides cross-course recommendations based on content similarity
+**System Value:** This service provides insights into platform usage without adding load to the main API during peak hours. Instructors can see which topics need more attention based on student question patterns. The analytics help identify struggling students early and allow instructors to adapt their teaching strategies based on real engagement data.
 
-System Value: This connector eliminates manual data entry for instructors, enables seamless integration with existing educational infrastructure that institutions have already invested in, and provides cross-platform AI intelligence that enhances traditional LMS capabilities without requiring students to learn a completely new system.
+
 
 **Additional Client Example: Mobile Study Companion**
 
