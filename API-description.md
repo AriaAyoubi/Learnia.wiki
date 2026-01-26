@@ -161,6 +161,11 @@ How it interacts with the API:
 
 User Value: Students can upload lecture slides at the start of each week, immediately ask questions about confusing concepts covered in class, generate unlimited practice quizzes tailored to upcoming exams, and search across all their course materials from a single interface without switching between multiple applications.
 
+**Machine-to-Machine Service: LMS Integration Connector**
+
+The Learnia LMS Connector is an automated backend service that connects the Learnia API with existing Learning Management Systems (Moodle, Canvas, Blackboard, or custom institutional platforms).
+
+
 ## Related work
 <details>
 <summary>
