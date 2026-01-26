@@ -118,8 +118,16 @@ Describe at least one client and one service that could use your Web API. You mu
 ---
 
 :pencil2: *Write your text here*
+
 **Human-Usable Client: Student Web Application**
 The Learnia Student Web Application is a browser-based single-page application (SPA) that uses the Learnia API to provide an interactive learning dashboard for students.
+How it interacts with the API:
+1. Course Management:
+* Fetches enrolled courses: GET /api/v1/courses?userId={userId}
+* Retrieves course details: GET /api/v1/courses/{courseId}
+* Displays course overview with the number of documents and recent activity
+
+
 
 
 
