@@ -167,9 +167,14 @@ The Learnia LMS Connector is an automated backend service that connects the Lear
 
 How it interacts with the API:
 1. Automated Document Synchronization:
-* Monitors LMS course folders using LMS-specific webhooks or scheduled polling
-* When instructors upload new materials to LMS:
-> * Downloads document from LMS storage
+- Monitors LMS course folders using LMS-specific webhooks or scheduled polling
+- When instructors upload new materials to LMS:
+   * Downloads document from LMS storage
+   * Authenticates to Learnia: POST /api/v1/auth/token with service credentials
+   * Creates course if not exists: POST /api/v1/courses
+   * Uploads document: POST /api/v1/documents with multipart/form-data
+   * Polls processing status: GET /api/v1/documents/{docId}/status
+- No manual intervention required by instructors
 
 
 
