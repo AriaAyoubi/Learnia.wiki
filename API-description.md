@@ -396,7 +396,9 @@ All these platforms share a common need: transforming static educational content
 
 ---
 
-:pencil: If you have use AI during this deliverable, explain what tool/s you have used and how. 
+We used Claude AI (Anthropic) to:
+   - Brainstorming, review, and structure the text in drafts
+   - Refine technical descriptions for clarity
 
 ---
 
