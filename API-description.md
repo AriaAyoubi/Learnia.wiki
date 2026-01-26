@@ -165,6 +165,13 @@ User Value: Students can upload lecture slides at the start of each week, immedi
 
 The Learnia LMS Connector is an automated backend service that connects the Learnia API with existing Learning Management Systems (Moodle, Canvas, Blackboard, or custom institutional platforms).
 
+How it interacts with the API:
+1. Automated Document Synchronization:
+* Monitors LMS course folders using LMS-specific webhooks or scheduled polling
+* When instructors upload new materials to LMS:
+> * Downloads document from LMS storage
+
+
 
 ## Related work
 <details>
