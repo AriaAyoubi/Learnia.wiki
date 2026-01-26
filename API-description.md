@@ -52,7 +52,7 @@ Describe the API briefly and comment what is the main functionality that it expo
 
 A really short version of an overview for the RESTful Web API could be: 
 
-<em>“The discussion forum Web API offers different functionalities to structure non-real-time conversations among the people of a group about topics they are interested in certain topic. Messages are grouped in Threads, that at the same time are grouped in Topics. The messages are accessible to anyone, but posts can only be created by providing credentials of a registered user [...] This API could exist as part of an online learning environment system where it is responsible for offering discussion forum features that can be included in other components of the learning environment. For example, a programming task (managed by a different component) can include its own discussion board managed by the discussion forum API[...]“</em>
+<em>"The discussion forum Web API offers different functionalities to structure non-real-time conversations among the people of a group about topics they are interested in certain topic. Messages are grouped in Threads, that at the same time are grouped in Topics. The messages are accessible to anyone, but posts can only be created by providing credentials of a registered user [...] This API could exist as part of an online learning environment system where it is responsible for offering discussion forum features that can be included in other components of the learning environment. For example, a programming task (managed by a different component) can include its own discussion board managed by the discussion forum API[...]"</em>
 
 </bloquote>
 
@@ -100,6 +100,86 @@ This section is important because it outlines the concepts that you will later i
 ---
 
 :pencil2: *Write your text here and draw the diagram*
+
+### Core Resources
+
+The Learnia API exposes the following key resources as addressable REST objects:
+
+**1. Course**
+
+Represents an academic course offering (e.g., "Database Systems 2026", "Machine Learning Fundamentals"). Each course is addressable at `/api/v1/courses/{courseId}` and contains metadata including:
+- Course title, code, and description
+- Instructor information
+- Academic term/semester
+- Enrollment status
+
+A course serves as a logical container for related documents and tracks all questions and quizzes generated within its scope.
+
+**2. Document**
+
+Represents uploaded course materials such as lecture slides, reading materials, or study notes. Each document is accessible at `/api/v1/documents/{documentId}` and stores:
+- Original filename and file type (PDF, PPTX, TXT)
+- Upload timestamp and uploader reference
+- Processing status (pending, processing, completed, failed)
+- Page/slide count and file size
+- Parent course reference
+
+Documents are immutable once processed to maintain content integrity.
+
+**3. ContentChunk**
+
+Represents semantically meaningful segments extracted from processed documents. After document upload and analysis, content is automatically split into logical chunks accessible at `/api/v1/chunks/{chunkId}`. Each chunk contains:
+- Extracted text content (typically 500-1500 tokens)
+- Vector embeddings for semantic similarity search
+- Source document and page number references
+- Metadata tags (topic, difficulty, content type)
+
+Content chunks enable efficient retrieval for question answering and quiz generation.
+
+**4. Question**
+
+Represents user-submitted questions about course content. Accessible at `/api/v1/questions/{questionId}`, each question stores:
+- Question text submitted by the user
+- Associated course and/or document context
+- AI-generated answer with supporting references
+- Source content chunks used for answer generation
+- Timestamp, user reference, and upvote count
+
+Questions build a searchable knowledge base of frequently asked topics within each course.
+
+**5. Quiz**
+
+Represents auto-generated assessment materials. Each quiz at `/api/v1/quizzes/{quizId}` contains:
+- Quiz metadata (title, description, difficulty level)
+- Collection of quiz items (questions with multiple-choice options)
+- Correct answers and detailed explanations
+- Source content chunks used for generation
+- Target course or document scope
+
+Quizzes can be generated from specific content chunks, entire documents, or course-wide topics.
+
+**6. User**
+
+Represents authenticated platform users (students, instructors, administrators). Accessible at `/api/v1/users/{userId}`, users:
+- Own submitted questions and quiz attempts
+- Have role-based permissions (student, instructor, admin)
+- Are enrolled in specific courses
+- Track learning progress and interaction history
+
+User authentication follows stateless JWT token patterns for scalability.
+
+### Resource Relationships
+![Learnia API Resource Relationships](path/to/your/diagram.png)
+*Figure 1: Learnia API Resource Relationships*
+
+**Relationship Details:**
+
+- A **Course** (1) contains many **Documents** (N) and tracks all **Questions** (N) within its scope
+- Each **Document** (1) is automatically chunked into multiple **ContentChunks** (N) during processing
+- **ContentChunks** serve as the knowledge base for **Quiz** generation and **Question** answer retrieval
+- **Users** (1) create **Questions** (N) and attempt **Quizzes** (N) with recorded results
+- **Questions** reference specific **Courses** or **Documents** to provide contextual AI responses
+- **Quizzes** are generated from one or more **ContentChunks** based on selected topics
 
 ---
 
@@ -328,4 +408,4 @@ All these platforms share a common need: transforming static educational content
 |||| 
 |||| 
 |||| 
-|||| 
+||||
