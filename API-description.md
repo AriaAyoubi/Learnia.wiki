@@ -202,7 +202,23 @@ How it interacts with the API:
    * Average quiz scores per content chunk
    * Student engagement trends over time
 - Pushes analytics to LMS instructor dashboard
+4. Intelligent Content Linking:
+- When students view a lecture in LMS:
+  * Fetches related chunks: GET /api/v1/chunks?relatedTo={chunkId}
+  * Queries similar questions: GET /api/v1/questions?similar={text}
+- Automatically creates "Related Materials" and "Common Questions" sections in LMS
+- Provides cross-course recommendations based on content similarity
 
+System Value: This connector eliminates manual data entry for instructors, enables seamless integration with existing educational infrastructure that institutions have already invested in, and provides cross-platform AI intelligence that enhances traditional LMS capabilities without requiring students to learn a completely new system.
+
+**Additional Client Example: Mobile Study Companion**
+
+A mobile application (iOS/Android) could consume the same API endpoints to provide on-the-go learning:
+
+* Voice-based question asking using POST /api/v1/questions
+* Push notifications for new course materials via webhook subscriptions
+* Offline quiz practice with synced attempts when connectivity returns
+* Quick document search during commutes or between classes
 
 ## Related work
 <details>
