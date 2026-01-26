@@ -169,7 +169,7 @@ Represents authenticated platform users (students, instructors, administrators).
 User authentication follows stateless JWT token patterns for scalability.
 
 ### Resource Relationships
-![Learnia API Resource Relationships](path/to/your/diagram.png)
+![Learnia API Resource Relationships](https://github.com/AmirhosseinAyoubi/Learnia/blob/main/API_diagram.png)
 *Figure 1: Learnia API Resource Relationships*
 
 **Relationship Details:**
