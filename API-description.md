@@ -298,6 +298,20 @@ How a quiz platform uses Learnia API:
    * Generates personalized study recommendations
    * Creates adaptive learning paths by requesting targeted quizzes on weak areas
 
+Value to quiz platform users: By integrating with Learnia API, quiz platforms can offload complex document processing, NLP, and LLM inference to a dedicated microservice. This allows their development teams to focus on user experience, gamification features, and platform-specific functionality rather than maintaining expensive AI infrastructure and model training pipelines.
+
+**Similar Educational APIs**
+
+Other educational platforms that could benefit from Learnia API integration:
+
+    * **Knowt** - AI study tool for flashcard and quiz generation from lecture materials
+    * **Quizlet** - Flashcard platform that could enhance automated content creation
+    * **Notion Education** - Note-taking platform that could add AI question answering to study notes
+    * **StudyBlue/Chegg** - Study resource platforms requiring intelligent content processing
+    * Custom institutional learning platforms - University-specific portals needing AI capabilities
+
+All these platforms share a common need: transforming static educational content into personalized learning experiences that is exactly what the Learnia API provides through a standardized, scalable REST interface.
+
 
 # Use of AI
 
