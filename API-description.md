@@ -393,8 +393,6 @@ We used Claude AI (Anthropic) to:
 # Resources allocation
 |**Task** | **Student**|**Estimated time**|
 |:------: |:----------:|:----------------:|
-|||| 
-|||| 
-|||| 
-|||| 
-||||
+|Project lead, structure draft, wiki formatting| Amirhossein Ayoubi Khosroshahi | 12 hours|
+|Finalizing wiki documentation| Seyedehsahar Fatemi Abhari | 8 hours|
+|Finalizing wiki documentation| Seyedata Jodeiri Seyedian | 6 hours|
