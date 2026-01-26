@@ -135,10 +135,13 @@ How it interacts with the API:
 3. Interactive Q&A:
 * Student types question in chat-style interface
 * Posts a question with context: POST /api/v1/questions with body:
+
 {
 
   "courseId": "123",
+
   "documentId": "456",
+
   "questionText": "What is database normalization?"
 
 }
