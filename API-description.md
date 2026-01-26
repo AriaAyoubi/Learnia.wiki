@@ -265,6 +265,28 @@ All services follow REST architectural principles with predictable resource-base
 
 6. **Versioned and Documented API**
 The API uses URL-based versioning (/api/v1/, /api/v2/) to prevent breaking changes in production systems. Comprehensive OpenAPI (Swagger) documentation provides interactive testing interfaces, request/response examples, and authentication details.
+
+**Example Client: Using QuizAPI**
+
+QuizAPI is an existing SaaS platform that provides technical quiz questions across various topics (Linux, DevOps, programming languages).
+API documentation link: https://quizapi.io/docs
+If a similar educational platform were to integrate with Learnia API, the interaction would work as follows:
+
+How a quiz platform uses Learnia API:
+
+1. Content Ingestion:
+   * Instructors or content creators upload course materials through the platform's interface
+   * Platform sends documents to Learnia: POST /api/v1/documents
+   * Polls for processing completion: GET /api/v1/documents/{docId}/status
+   * Once processed, content becomes available for quiz generation
+2. Dynamic Quiz Creation:
+   - When a student requests practice questions on a specific topic:
+        * Platform calls: POST /api/v1/quizzes with parameters (topic, difficulty, count)
+        * Receives generated quiz with questions and options
+   - Platform renders questions in its native UI format
+   - Students submit answers through platform interface
+
+
 # Use of AI
 
 ---
