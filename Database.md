@@ -389,7 +389,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 <li><code>unique_modules_course_id_order_index</code> (course_id, order_index)</li>
 </ul>
 </blockquote>
-
+</details>
 ---
 
 <details>
