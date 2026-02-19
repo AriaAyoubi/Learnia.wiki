@@ -390,6 +390,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 </ul>
 </blockquote>
 </details>
+
 ---
 
 <details>
