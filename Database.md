@@ -292,7 +292,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 |**Name** | **Type**|**Restrictions**|**Description**|**Characteristics** | **Relations**|
 |:------: |:-------:|:--------------:|:-------------:|:-----------------: |:--------:|
 |id|UUID|PRIMARY KEY|Unique activity identifier|Default: gen_random_uuid()|PK|
-|user_id|UUID|NOT NULL|User who performed the activity|-|Soft reference to <code>users.id</code> (same DB)|
+|user_id|UUID|NOT NULL|User who performed the activity|-|FK → <code>users.id</code> ON DELETE CASCADE|
 |activity_type|VARCHAR(50)|NOT NULL|Event type (DOCUMENT_VIEW, QUIZ_ATTEMPT, etc.)|-| - |
 |entity_type|VARCHAR(50)|NOT NULL|Target entity type (DOCUMENT, QUIZ, QUESTION, etc.)|-| - |
 |entity_id|UUID|NULL|Target entity UUID (optional)|Default: NULL|Soft reference to other services by UUID|
