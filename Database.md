@@ -1007,13 +1007,13 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 
 :pencil: If you have use AI during this deliverable, explain what tool/s you have used and how. 
 
+- Brainstorming
+- Creation of pseudo-data samples to populate our database
 ---
 
 # Resources allocation 
-|**Task** | **Student**|**Estimated time**|
-|:------: |:----------:|:----------------:|
-|||| 
-|||| 
-|||| 
-|||| 
-|||| 
+| **Student**|**Estimated time**|
+|:----------:|:----------------:|
+|Amirhossein | 24 hrs           | 
+|Ata         | 12 hrs           | 
+|Sahar       | 18 hrs           | 
