@@ -228,7 +228,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 ---
 
 ## User Service (<code>learnia_user_db</code>)
-
+![User Service ER Diagram](https://raw.githubusercontent.com/AmirhosseinAyoubi/Learnia/main/database_diagrams/users.jpeg)
 <p><strong>Purpose:</strong> Stores user profiles/credentials and activity tracking for analytics.</p>
 
 
@@ -316,6 +316,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 ---
 
 ## Course Service (<code>learnia_course_db</code>)
+![Course Service ER Diagram](https://raw.githubusercontent.com/AmirhosseinAyoubi/Learnia/main/database_diagrams/courses.jpeg)
 
 <p><strong>Purpose:</strong> Stores courses and their hierarchy (modules/lessons), enrollments, and student workspaces.</p>
 
@@ -526,7 +527,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 ---
 
 ## Document Service (<code>learnia_document_db</code>)
-
+![Document Service ER Diagram](https://raw.githubusercontent.com/AmirhosseinAyoubi/Learnia/main/database_diagrams/documents.jpeg)
 <p><strong>Purpose:</strong> Stores document metadata, storage references, and processing job status.</p>
 
 
@@ -604,7 +605,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 ---
 
 ## Content Service (<code>learnia_content_db</code>)
-
+![Content Service ER Diagram](https://raw.githubusercontent.com/AmirhosseinAyoubi/Learnia/main/database_diagrams/content_chunks.jpeg)
 <p><strong>Purpose:</strong> Stores extracted text chunks and vector embeddings for semantic search (<code>pgvector</code>).</p>
 
 
@@ -681,7 +682,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 ---
 
 ## Question Service (<code>learnia_question_db</code>)
-
+![Question Service ER Diagram](https://raw.githubusercontent.com/AmirhosseinAyoubi/Learnia/main/database_diagrams/questions_and_answers.jpeg)
 <p><strong>Purpose:</strong> Stores student questions and answers (AI-generated or manual), including source references.</p>
 
 
@@ -757,7 +758,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 ---
 
 ## Quiz Service (<code>learnia_quiz_db</code>)
-
+![Quiz Service ER Diagram](https://raw.githubusercontent.com/AmirhosseinAyoubi/Learnia/main/database_diagrams/quizzes.jpeg)
 <p><strong>Purpose:</strong> Stores quizzes, quiz questions, attempts, and attempt answers including scoring.</p>
 
 
