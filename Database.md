@@ -160,6 +160,7 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 ---
 
 ## Auth Service (<code>learnia_auth_db</code>)
+![Auth Service ER Diagram](https://raw.githubusercontent.com/AmirhosseinAyoubi/Learnia/main/database_diagrams/refresh_and_blacklisted_tokens.jpeg)
 
 <p><strong>Purpose:</strong> JWT refresh token rotation and token revocation tracking.</p>
 
