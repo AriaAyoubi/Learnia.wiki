@@ -375,15 +375,20 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 |created_at|TIMESTAMP|NOT NULL|Creation timestamp|Default: CURRENT_TIMESTAMP| - |
 |updated_at|TIMESTAMP|NOT NULL|Last update timestamp|Default: CURRENT_TIMESTAMP| - |
 
-<bloquote>
+<blockquote>
 <strong>Indexes:</strong>
 <ul>
 <li><code>idx_modules_course_id_order</code> (course_id, order_index)</li>
 <li><code>idx_modules_course_id</code> (course_id)</li>
 </ul>
-</bloquote>
+</blockquote>
 
-</details>
+<blockquote>
+<strong>Unique Constraints:</strong>
+<ul>
+<li><code>unique_modules_course_id_order_index</code> (course_id, order_index)</li>
+</ul>
+</blockquote>
 
 ---
 
