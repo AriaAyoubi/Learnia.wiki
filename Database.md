@@ -419,6 +419,12 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 </ul>
 </bloquote>
 
+<blockquote>
+<strong>Unique Constraints:</strong>
+<ul>
+<li><code>unique_lessons_module_id_order_index</code> (module_id, order_index)</li>
+</ul>
+</blockquote>
 </details>
 
 ---
