@@ -638,6 +638,12 @@ The platform uses a <strong>database-per-service</strong> pattern with 7 separat
 </ul>
 </bloquote>
 
+<blockquote>
+<strong>Unique Constraints:</strong>
+<ul>
+<li><code>unique_content_chunks_document_id_chunk_index</code> (document_id, chunk_index)</li>
+</ul>
+</blockquote>
 </details>
 
 ---
