@@ -85,11 +85,17 @@ The Learnia API is accessible through a central API Gateway at `http://localhost
 | Document by ID | `/api/v1/documents/{id}` | Retrieve a single document by UUID | GET | ✓ |
 | Document Upload | `/api/v1/documents/upload` | Upload a file (multipart/form-data) | POST | ✓ |
 
-### Python Microservices (health endpoints only at this stage)
+### Processing Service (`/api/v1/processing`) — implemented by `routers/processing.py`
 
 | Resource name | Resource URL | Resource description | Supported Methods | Implemented |
 |:---:|:---:|:---:|:---:|:---:|
 | Processing Health | `/api/v1/processing/health` | Health check for processing service | GET | ✓ |
+| Document Process | `/api/v1/processing/process` | Upload a PDF, PPTX, or TXT file and receive extracted text as chunks | POST | ✓ |
+
+### Other Python Microservices (health endpoints only at this stage)
+
+| Resource name | Resource URL | Resource description | Supported Methods | Implemented |
+|:---:|:---:|:---:|:---:|:---:|
 | Content Health | `/api/v1/content/health` | Health check for content service | GET | ✓ |
 | AI Health | `/api/v1/ai/health` | Health check for AI service | GET | ✓ |
 | Question Health | `/api/v1/questions/health` | Health check for question service | GET | ✓ |
@@ -168,7 +174,18 @@ In this section it is your responsibility that your API handles requests correct
 </details>
 
 ---
-:pencil2: *Most important part of this section is completing the implementation. Write down here a short reflection on which are the main errors you have solved thanks to the functional tests.*
+Functional tests are located in `tests/` and cover the Auth Service and Document Service. Run with:
+
+```bash
+pip install -r tests/requirements.txt
+pytest tests/ -v
+```
+
+**Main errors discovered and fixed through testing:**
+
+- `DocumentController` was mapped to `/documents` instead of `/api/v1/documents`, making all document endpoints unreachable through the API Gateway. This was caught immediately when the list test returned 404.
+- `POST /api/v1/documents` was returning `200 OK` instead of `201 Created`. The uniform interface test failed, prompting the fix to return `ResponseEntity.status(HttpStatus.CREATED)`.
+- Logout blacklisting was verified end-to-end: after calling `POST /logout`, the same access token is correctly rejected on `GET /me` with 401.
 
 ---
 
@@ -515,7 +532,18 @@ Write a short rationale of how URL converters are used, including your thoughts 
 
 ---
 
-:pencil2: *Write your text here*
+The Spring Boot services use Spring's built-in `UUID` path variable converter for all `{id}` parameters. When a request arrives at `/api/v1/documents/{id}` or `/api/v1/users/{id}`, Spring automatically converts the string segment to a `java.util.UUID` object before passing it to the controller method.
+
+```java
+@GetMapping("/{id}")
+public ResponseEntity<DocumentResponse> getDocumentById(@PathVariable UUID id) { ... }
+```
+
+**Trade-offs:**
+- If the client sends a malformed UUID (e.g. `/api/v1/documents/not-a-uuid`), Spring rejects the request with `400 Bad Request` before it reaches the service layer — free input validation with no extra code.
+- The downside is that numeric or slug-based IDs are not supported, but since the entire system uses UUIDs for primary keys this is not a concern.
+
+The Processing Service (Python/FastAPI) does not use path-based ID parameters — its `POST /process` endpoint accepts files via multipart form data, so no URL converters are needed.
 
 ---
 
@@ -526,13 +554,35 @@ Write a short rationale of how URL converters are used, including your thoughts 
 :bookmark_tabs:&nbsp;&nbsp;<strong>Fill this section if you used JSON schema validation</strong>
 </summary>
 <bloquote>
-Write a short description of your JSON schemas, including key decision making for choosing how to validate each field. 
+Write a short description of your JSON schemas, including key decision making for choosing how to validate each field.
 </bloquote>
 </details>
 
 ---
 
-:pencil2: *Write your text here*
+**Spring Boot services** use Java DTO classes as implicit schemas. Spring's `@RequestBody` deserializes incoming JSON into typed DTOs and returns `400 Bad Request` automatically if required fields are missing or the wrong type.
+
+Key decisions:
+- `email`, `password`, `username` in `RegisterRequest` — validated as non-blank strings in the controller before delegating to the service. Empty strings return `400`.
+- `id` path variables are typed as `UUID` — Spring rejects malformed UUIDs with `400` at the conversion stage, before the controller is reached.
+- `fileSize` in `CreateDocumentRequest` is typed `Long` — non-numeric values are rejected automatically by Jackson deserialization.
+
+**Processing Service (Python/FastAPI)** uses Pydantic for response schema validation:
+
+```python
+class TextChunk(BaseModel):
+    index: int       # zero-based position of the chunk
+    text: str        # extracted text content
+    char_count: int  # number of characters in this chunk
+
+class ProcessingResponse(BaseModel):
+    filename: str
+    file_type: str   # one of PDF, PPTX, TXT — enforced by detect_file_type()
+    chunk_count: int
+    chunks: List[TextChunk]
+```
+
+FastAPI validates the uploaded file automatically via `UploadFile` — if no file is attached the request returns `422 Unprocessable Entity`. Unsupported file extensions (e.g. `.docx`) are caught by `detect_file_type()` and returned as `400 Bad Request` with a descriptive message before any processing begins.
 
 ---
 
@@ -549,7 +599,18 @@ Explain your caching decisions here. Include an explanation for every GET method
 
 ---
 
-:pencil2: *Write your text here*
+Redis is deployed as part of the infrastructure but is currently used exclusively for **token blacklisting** at logout — not for response caching. Below is the rationale for each GET endpoint:
+
+| Endpoint | Cached | Reason |
+|----------|--------|--------|
+| `GET /api/v1/auth/me` | No | Returns the caller's live profile — must always reflect the latest state (e.g. after a profile update). Caching could return stale data. |
+| `GET /api/v1/users/{id}` | No | Internal endpoint called by auth-service via Feign. Caching would complicate invalidation on profile updates. |
+| `GET /api/v1/users/email/{email}` | No | Same reasoning — called during login, must return current state. |
+| `GET /api/v1/documents` | No | Document list changes frequently as users upload. Stale list responses would confuse the frontend. |
+| `GET /api/v1/documents/{id}` | No | Processing status field changes after upload (PENDING → COMPLETED). Caching would serve outdated status. |
+| `GET /api/v1/processing/health` | No | Health checks must reflect real-time service state. |
+
+The **JWT access token** (15-minute TTL) acts as an implicit client-side cache for identity — the server does not need to query the user database on every request, only to verify the cryptographic signature. This is the primary performance optimisation in the system.
 
 ---
 
@@ -566,7 +627,31 @@ Explain your authentication scheme here. Describe the authentication requirement
 
 ---
 
-:pencil2: *Write your text here*
+Learnia uses **JWT Bearer Token** authentication. After a successful login or registration, the client receives a short-lived access token (15 minutes) and a long-lived refresh token (7 days). Every protected request must include the access token in the `Authorization` header:
+
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+```
+
+The token is validated by `JwtAuthFilter` in the auth-service on every request. Spring Security is configured as `STATELESS` — no server-side session is created.
+
+**Authentication requirements per resource:**
+
+| Resource | Auth Required | Reason |
+|----------|--------------|--------|
+| `POST /api/v1/auth/register` | No | Public — anyone can create an account |
+| `POST /api/v1/auth/login` | No | Public — credentials are the authentication mechanism |
+| `GET /api/v1/auth/me` | Yes | Returns private profile data |
+| `POST /api/v1/auth/refresh` | No | Refresh token in body serves as credential |
+| `POST /api/v1/auth/logout` | Yes | Must identify the caller to blacklist their token |
+| `GET /api/v1/documents` | Yes | Documents are private to the authenticated user |
+| `POST /api/v1/documents` | Yes | Creating resources requires identity |
+| `POST /api/v1/documents/upload` | Yes | File uploads require identity |
+| `POST /api/v1/processing/process` | No | Processing service operates on uploaded bytes directly — stateless pipeline |
+
+**API key distribution plan:**
+
+Currently tokens are issued directly via `POST /login`. For external API consumers (e.g. third-party apps integrating with Learnia), a dedicated API key endpoint would be added to the auth-service: `POST /api/v1/auth/api-keys`. Keys would be long-lived opaque tokens stored hashed in the database, scoped to specific permissions (read-only, upload, etc.), and revokable by the user at any time.
 
 ---
 
@@ -574,16 +659,29 @@ Explain your authentication scheme here. Describe the authentication requirement
 
 ---
 
-:pencil: If you have use AI during this deliverable, explain what tool/s you have used and how. 
+**Claude Code (Anthropic)** was used during this deliverable as a development assistant. Specifically:
+
+- **Wiki documentation** — the REST conformance section (Addressability, Uniform Interface, Statelessness, Connectedness) was drafted with AI assistance and then reviewed and verified against the actual implementation.
+- **HATEOAS implementation** — Claude Code suggested the `_links` structure and helped write the `buildAuthResponse()` and `buildDetailLinks()` helper methods in the Spring Boot controllers.
+- **Processing Service** — the text extraction logic (`pdf_processor.py`, `pptx_processor.py`, `txt_processor.py`) and the chunking algorithm in `processing_service.py` were implemented with AI assistance. All code was tested against real files and verified to produce correct output.
+- **Functional tests** — the test structure in `tests/test_auth.py` and `tests/test_documents.py` was generated with AI assistance and reviewed to ensure coverage of both happy paths and error cases.
+- **Docker configuration** — the `docker-compose.yml` split and the Maven cache mount fixes in the Dockerfiles were done with AI assistance.
+
+All AI-generated code was reviewed, tested, and understood before being committed.
 
 ---
 
 # Resources allocation
-|**Task** | **Student**|**Estimated time**|
-|:------: |:----------:|:----------------:|
-|||| 
-|||| 
-|||| 
-|||| 
+
+|**Task** | **Student** | **Estimated time** |
+|:-------:|:-----------:|:------------------:|
+| Auth service implementation (register, login, me, refresh, logout, JWT) | Amirhossein Ayoubi | 8h |
+| User service implementation (CRUD, verify, deactivate) | Amirhossein Ayoubi | 5h |
+| Document service implementation (controller, service, DTOs, DB model) | Sahar Fatemi | 6h |
+| Processing service implementation (PDF/PPTX/TXT extraction, chunking) | Ata Jodeiri | 5h |
+| HATEOAS _links in Auth and Document responses | Ata Jodeiri | 2h |
+| Docker setup (infra compose, services compose, Dockerfiles) | Ata Jodeiri | 3h |
+| Functional tests (auth + document, 26 tests) | Ata Jodeiri | 3h |
+| Wiki documentation (resource table, REST conformance, extras) | Ata Jodeiri | 3h | 
 
 
