@@ -659,7 +659,7 @@ Currently tokens are issued directly via `POST /login`. For external API consume
 
 ---
 
-**Claude Code (Anthropic)** was used during this deliverable as a development assistant. Specifically:
+Claude for brainstorming and finding the best ways of implementation, and digging into libraries.
 
 xxxxxx
 
