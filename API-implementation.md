@@ -52,12 +52,48 @@ A list of all resourcess. Each resource should include its URL, a short descript
 
 ---
 
-:pencil2: *List your resources here. You can use the table below for listing resources. You can also list unimplemented resources if you think they are worth mentioning*
+The Learnia API is accessible through a central API Gateway at `http://localhost:8080`. All public requests pass through the gateway, which routes to the appropriate microservice.
 
-|  Resource name       | Resource url | Resource description | Supported Methods    | Implemented |
-|:-------------------: |:------------:|:--------------------:|:--------------------:|:-----------:|
-|Resource Name 1       |              |                      |                      |             |
-|Resource Name 2       |              |                      |                      |             |
+### Authentication Service (`/api/v1/auth`) — implemented by `AuthController`
+
+| Resource name | Resource URL | Resource description | Supported Methods | Implemented |
+|:---:|:---:|:---:|:---:|:---:|
+| User Registration | `/api/v1/auth/register` | Register a new user account | POST | ✓ |
+| User Login | `/api/v1/auth/login` | Authenticate and obtain JWT + refresh tokens | POST | ✓ |
+| Current User Profile | `/api/v1/auth/me` | Return the authenticated user's profile | GET | ✓ |
+| Token Refresh | `/api/v1/auth/refresh` | Exchange refresh token for new access token | POST | ✓ |
+| Logout | `/api/v1/auth/logout` | Revoke tokens and invalidate session | POST | ✓ |
+
+### User Service (`/api/v1/users`) — implemented by `UserController`
+
+| Resource name | Resource URL | Resource description | Supported Methods | Implemented |
+|:---:|:---:|:---:|:---:|:---:|
+| User Collection | `/api/v1/users` | Create a new user (internal, called by auth-service) | POST | ✓ |
+| User by ID | `/api/v1/users/{id}` | Retrieve user by UUID | GET | ✓ |
+| User by Email | `/api/v1/users/email/{email}` | Retrieve user by email address | GET | ✓ |
+| User by Username | `/api/v1/users/username/{username}` | Retrieve user by username | GET | ✓ |
+| User Profile | `/api/v1/users/{id}/profile` | Update user profile fields | PUT | ✓ |
+| User Deactivation | `/api/v1/users/{id}/deactivate` | Soft-delete / deactivate a user | PUT | ✓ |
+| User Verification | `/api/v1/users/{id}/verify` | Mark user email as verified | PUT | ✓ |
+| Password Verification | `/api/v1/users/verify-password` | Verify raw password against hash (internal) | POST | ✓ |
+
+### Document Service (`/api/v1/documents`) — implemented by `DocumentController`
+
+| Resource name | Resource URL | Resource description | Supported Methods | Implemented |
+|:---:|:---:|:---:|:---:|:---:|
+| Document Collection | `/api/v1/documents` | List all documents / Create a document record | GET, POST | ✓ |
+| Document by ID | `/api/v1/documents/{id}` | Retrieve a single document by UUID | GET | ✓ |
+| Document Upload | `/api/v1/documents/upload` | Upload a file (multipart/form-data) | POST | ✓ |
+
+### Python Microservices (health endpoints only at this stage)
+
+| Resource name | Resource URL | Resource description | Supported Methods | Implemented |
+|:---:|:---:|:---:|:---:|:---:|
+| Processing Health | `/api/v1/processing/health` | Health check for processing service | GET | ✓ |
+| Content Health | `/api/v1/content/health` | Health check for content service | GET | ✓ |
+| AI Health | `/api/v1/ai/health` | Health check for AI service | GET | ✓ |
+| Question Health | `/api/v1/questions/health` | Health check for question service | GET | ✓ |
+| Quiz Health | `/api/v1/quizzes/health` | Health check for quiz service | GET | ✓ |
 
 ---
 
@@ -151,7 +187,306 @@ Explain briefly how your API meets REST principles. Focus specially in presentin
 
 ---
 
-:pencil2: *Write your text here*
+### 1. Addressability
+
+Addressability means that every resource in the API has a unique, stable URI that can be used to access it directly. Clients can bookmark, share, or cache any resource using its URI alone.
+
+The Learnia API follows a consistent URI hierarchy:
+
+```
+/api/v1/{service}/{resource}/{id}/{sub-resource}
+```
+
+- `/api/v1/` — version prefix, shared across all services
+- `{service}` — logical service name (auth, users, documents, …)
+- `{resource}` — plural noun for the resource collection
+- `{id}` — UUID uniquely identifying a single resource instance
+- `/{sub-resource}` — optional nested action (e.g., `/profile`, `/deactivate`)
+
+**Example 1 — Retrieving a specific user**
+
+Every user has a globally unique UUID. This URI is stable and will always identify the same person:
+
+```
+GET /api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6
+```
+
+Response:
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "email": "alice@example.com",
+  "username": "alice",
+  "firstName": "Alice",
+  "lastName": "Smith",
+  "role": "STUDENT",
+  "isVerified": true,
+  "isActive": true,
+  "createdAt": "2025-09-01T10:00:00"
+}
+```
+
+**Example 2 — Retrieving a specific document**
+
+```
+GET /api/v1/documents/a1b2c3d4-0000-1111-2222-333344445555
+```
+
+Response:
+```json
+{
+  "id": "a1b2c3d4-0000-1111-2222-333344445555",
+  "title": "Lecture 3: Neural Networks",
+  "fileName": "lecture3.pdf",
+  "fileType": "PDF",
+  "fileSize": 2048000,
+  "processingStatus": "COMPLETED"
+}
+```
+
+**Example 3 — Alternative keys for the same resource**
+
+The API also supports lookup by stable attributes other than UUID, providing multiple addressable paths to the same resource:
+
+```
+GET /api/v1/users/email/alice@example.com
+GET /api/v1/users/username/alice
+GET /api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6
+```
+
+All three URIs address the same user and return identical representations.
+
+**Example 4 — Sub-resource addressing**
+
+Actions on a specific resource are addressed as sub-resources, keeping the hierarchy consistent:
+
+```
+PUT /api/v1/users/3fa85f64-.../profile
+PUT /api/v1/users/3fa85f64-.../deactivate
+PUT /api/v1/users/3fa85f64-.../verify
+```
+
+URI hierarchy summary:
+
+| Level | Pattern | Example |
+|-------|---------|---------|
+| Collection | `/api/v1/{resource}` | `/api/v1/documents` |
+| Single item | `/api/v1/{resource}/{id}` | `/api/v1/documents/{id}` |
+| Sub-resource | `/api/v1/{resource}/{id}/{sub}` | `/api/v1/users/{id}/profile` |
+
+---
+
+### 2. Uniform Interface
+
+The uniform interface constraint means that the API uses HTTP methods in their standard, well-defined way, and all resources are manipulated through the same consistent interface.
+
+#### GET — Safe, Idempotent Retrieval
+
+GET is used exclusively for reading resources with no side effects.
+
+```
+GET /api/v1/documents
+```
+Response `200 OK`:
+```json
+[
+  {
+    "id": "a1b2c3d4-...",
+    "title": "Lecture 3: Neural Networks",
+    "fileName": "lecture3.pdf",
+    "fileType": "PDF",
+    "fileSize": 2048000,
+    "processingStatus": "COMPLETED"
+  }
+]
+```
+
+```
+GET /api/v1/auth/me
+Authorization: Bearer <access_token>
+```
+Response `200 OK` — returns the authenticated user's profile without altering any server state.
+
+#### POST — Create or Non-Idempotent Actions
+
+POST is used for creating new resources or triggering non-idempotent operations.
+
+```
+POST /api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "bob@example.com",
+  "username": "bob",
+  "password": "securePassword123",
+  "firstName": "Bob",
+  "lastName": "Jones"
+}
+```
+Response `201 Created`:
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "refreshToken": "d4e5f6a7-...",
+  "user": { "id": "c3d4e5f6-...", "email": "bob@example.com", ... }
+}
+```
+
+Each POST to `/login` generates a new pair of tokens — correctly non-idempotent.
+
+#### PUT — Idempotent Updates
+
+PUT is used for updating existing resources. Calling PUT multiple times with the same body produces the same result.
+
+```
+PUT /api/v1/users/3fa85f64-.../profile
+Content-Type: application/json
+
+{
+  "firstName": "Alice",
+  "lastName": "Johnson",
+  "avatarUrl": "https://cdn.example.com/avatars/alice.png"
+}
+```
+Response `200 OK` — sending the same request twice leaves the user in the same state (idempotent).
+
+```
+PUT /api/v1/users/3fa85f64-.../deactivate
+```
+Response `204 No Content` — idempotent: calling it once or ten times leaves the user deactivated.
+
+#### HTTP Status Codes
+
+| Status Code | When Used |
+|-------------|-----------|
+| `200 OK` | Successful GET, POST (login, refresh), PUT (profile update) |
+| `201 Created` | POST /register, POST /users |
+| `204 No Content` | PUT /deactivate, PUT /verify, POST /logout |
+| `400 Bad Request` | Missing required fields, invalid format |
+| `401 Unauthorized` | Wrong credentials, missing/invalid JWT |
+| `404 Not Found` | User/document not found by ID |
+| `409 Conflict` | Email or username already taken |
+| `500 Internal Server Error` | Unhandled exceptions |
+
+All endpoints consume and produce `application/json`, except `/api/v1/documents/upload` which consumes `multipart/form-data`.
+
+---
+
+### 3. Statelessness
+
+Statelessness requires the server to store no client session state between requests. Every request must be fully self-contained.
+
+Learnia uses **JWT (JSON Web Token)** bearer authentication. There is no server-side session. Each HTTP request carries all required identity information in the `Authorization` header:
+
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+```
+
+The JWT payload contains:
+```json
+{
+  "sub": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "email": "alice@example.com",
+  "role": "STUDENT",
+  "iat": 1741300000,
+  "exp": 1741300900
+}
+```
+
+The server validates this token cryptographically on every request — it does **not** look up a session in memory or a database. Spring Security is configured as `STATELESS`:
+
+```java
+// SecurityConfig.java (Auth Service)
+http.sessionManagement(sm ->
+    sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+);
+```
+
+| Token Type | Storage | TTL | Purpose |
+|------------|---------|-----|---------|
+| Access Token (JWT) | Client-side only | 15 min | Authenticates API calls — stateless |
+| Refresh Token (UUID) | Database (`refresh_tokens`) | 7 days | Renews access tokens — durable credential, not session state |
+
+**Stateless request flow:**
+
+```
+Request 1 — POST /api/v1/auth/login  { email, password }
+  → Server issues JWT + refresh token, stores nothing about the client
+
+Request 2 — GET /api/v1/auth/me
+  Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+  → Server decodes JWT, extracts userId — no session lookup
+
+Request 3 — GET /api/v1/documents
+  Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+  → Completely independent of Requests 1 and 2
+```
+
+At logout, the access token is added to a `blacklisted_tokens` table — a revocation list, not session state. Normal stateless request handling is preserved.
+
+---
+
+### 4. Connectedness
+
+Connectedness (HATEOAS) means API responses include links to related resources, allowing clients to navigate without hard-coding URIs.
+
+Learnia implements connectedness through **`_links` hypermedia objects** and **cross-resource UUID references**.
+
+**Document response with navigation links:**
+```json
+GET /api/v1/documents/a1b2c3d4-0000-1111-2222-333344445555
+
+{
+  "id": "a1b2c3d4-0000-1111-2222-333344445555",
+  "title": "Lecture 3: Neural Networks",
+  "processingStatus": "COMPLETED",
+  "_links": {
+    "self":       { "href": "/api/v1/documents/a1b2c3d4-0000-1111-2222-333344445555" },
+    "collection": { "href": "/api/v1/documents" },
+    "uploader":   { "href": "/api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6" }
+  }
+}
+```
+
+**Auth login response with navigation links:**
+```json
+POST /api/v1/auth/login → 200 OK
+
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "refreshToken": "d4e5f6a7-...",
+  "user": { "id": "3fa85f64-...", "email": "alice@example.com", ... },
+  "_links": {
+    "profile": { "href": "/api/v1/users/3fa85f64-5717-4562-b3fc-2c963f66afa6" },
+    "me":      { "href": "/api/v1/auth/me" },
+    "refresh": { "href": "/api/v1/auth/refresh" },
+    "logout":  { "href": "/api/v1/auth/logout" }
+  }
+}
+```
+
+**Document list — each item with a self-link:**
+```json
+GET /api/v1/documents → 200 OK
+
+[
+  {
+    "id": "a1b2c3d4-...",
+    "title": "Lecture 3: Neural Networks",
+    "_links": { "self": { "href": "/api/v1/documents/a1b2c3d4-..." } }
+  }
+]
+```
+
+**Cross-service connectivity via shared UUIDs:**
+
+| From | Field | Links To |
+|------|-------|----------|
+| `auth/login` response | `user.id` | `GET /api/v1/users/{id}` |
+| `document` | `uploadedBy` (UUID) | `GET /api/v1/users/{id}` |
+| `quiz` | `document_id` (UUID) | `GET /api/v1/documents/{id}` |
+| `question` | `document_id` (UUID) | `GET /api/v1/documents/{id}` |
+| `content_chunk` | `document_id` (UUID) | `GET /api/v1/documents/{id}` |
 
 ---
 
