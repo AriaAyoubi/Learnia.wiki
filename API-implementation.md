@@ -661,13 +661,7 @@ Currently tokens are issued directly via `POST /login`. For external API consume
 
 **Claude Code (Anthropic)** was used during this deliverable as a development assistant. Specifically:
 
-- **Wiki documentation** — the REST conformance section (Addressability, Uniform Interface, Statelessness, Connectedness) was drafted with AI assistance and then reviewed and verified against the actual implementation.
-- **HATEOAS implementation** — Claude Code suggested the `_links` structure and helped write the `buildAuthResponse()` and `buildDetailLinks()` helper methods in the Spring Boot controllers.
-- **Processing Service** — the text extraction logic (`pdf_processor.py`, `pptx_processor.py`, `txt_processor.py`) and the chunking algorithm in `processing_service.py` were implemented with AI assistance. All code was tested against real files and verified to produce correct output.
-- **Functional tests** — the test structure in `tests/test_auth.py` and `tests/test_documents.py` was generated with AI assistance and reviewed to ensure coverage of both happy paths and error cases.
-- **Docker configuration** — the `docker-compose.yml` split and the Maven cache mount fixes in the Dockerfiles were done with AI assistance.
-
-All AI-generated code was reviewed, tested, and understood before being committed.
+xxxxxx
 
 ---
 
@@ -675,13 +669,8 @@ All AI-generated code was reviewed, tested, and understood before being committe
 
 |**Task** | **Student** | **Estimated time** |
 |:-------:|:-----------:|:------------------:|
-| Auth service implementation (register, login, me, refresh, logout, JWT) | Amirhossein Ayoubi | 8h |
-| User service implementation (CRUD, verify, deactivate) | Amirhossein Ayoubi | 5h |
-| Document service implementation (controller, service, DTOs, DB model) | Sahar Fatemi | 6h |
-| Processing service implementation (PDF/PPTX/TXT extraction, chunking) | Ata Jodeiri | 5h |
-| HATEOAS _links in Auth and Document responses | Ata Jodeiri | 2h |
-| Docker setup (infra compose, services compose, Dockerfiles) | Ata Jodeiri | 3h |
-| Functional tests (auth + document, 26 tests) | Ata Jodeiri | 3h |
-| Wiki documentation (resource table, REST conformance, extras) | Ata Jodeiri | 3h | 
+| Auth service implementation, User service implementation, documentation drafting| Amirhossein Ayoubi | xxh |
+| Document service implementation (controller, service, DTOs, DB model) | Sahar Fatemi | xxh |
+| Processing Service, Wiki documentation, Functional tests and debugging| Ata Jodeiri | 16h | 
 
 
