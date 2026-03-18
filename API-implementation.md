@@ -669,7 +669,7 @@ xxxxxx
 
 |**Task** | **Student** | **Estimated time** |
 |:-------:|:-----------:|:------------------:|
-| Auth service implementation, User service implementation, documentation drafting| Amirhossein Ayoubi | xxh |
+| Auth service implementation, User service implementation, documentation drafting| Amirhossein Ayoubi | 32h |
 | Document service implementation (controller, service, DTOs, DB model) | Sahar Fatemi | xxh |
 | Processing Service, Wiki documentation, Functional tests and debugging| Ata Jodeiri | 16h | 
 
