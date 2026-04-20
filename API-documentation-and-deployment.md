@@ -70,7 +70,8 @@ For all resources you must cover:
 
 :pencil2: <em>Put the link to your API documentation here</em>
 
-
+API documentation is not yet available as a generated Swagger/OpenAPI endpoint. For endpoint details, refer to the controller source code:
+https://github.com/AmirhosseinAyoubi/Learnia/tree/feat/document/spring-boot-services/learnia-document-service/src/main/java/com/learnia/document/web
 ---
 
 # Web API deployment
