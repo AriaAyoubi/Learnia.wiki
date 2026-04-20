@@ -72,7 +72,8 @@ For all resources you must cover:
 
 API documentation is not yet available as a generated Swagger/OpenAPI endpoint. For endpoint details, refer to the controller source code:
 https://github.com/AmirhosseinAyoubi/Learnia/tree/feat/document/spring-boot-services/learnia-document-service/src/main/java/com/learnia/document/web
----
+Processing-service routes:  
+https://github.com/AmirhosseinAyoubi/Learnia/tree/feat/document/python-services/processing-service/src/routers
 
 # Web API deployment
 
