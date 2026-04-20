@@ -197,7 +197,7 @@ You must deploy the Wep API in environment similar to the one proposed in Exerci
 # Resources allocation
 |**Task** | **Student**|**Estimated time**|
 |:------: |:----------:|:----------------:|
-|||| 
+| API documentation, deployment architecture diagram, tools description, CSC Rahti deployment and debugging, and wiki completion for Deadline 4 | Seyedehsahar Fatemi Abhari | 27 h | 
 |||| 
 |||| 
 |||| 
