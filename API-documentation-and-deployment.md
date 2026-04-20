@@ -120,7 +120,35 @@ List all components you are using and a description of the role and functionalit
 
 ---
 
-:pencil2: *Add your text here*
+The Learnia deployment uses several tools and frameworks, each with a specific role in the system.
+
+Spring Cloud Gateway is used as the single entry point for external HTTP traffic. It routes incoming requests to the correct backend services based on URL path and centralizes concerns such as routing and CORS handling. This is necessary because the system is built as multiple backend services and needs one public access point instead of exposing each service separately. Possible alternatives include NGINX, Kong, or Traefik.
+
+Spring Cloud Eureka is used as the service registry for the Spring Boot services. Services register themselves on startup, and the gateway uses load-balanced service names to discover them dynamically. This is necessary because it avoids hardcoded service addresses inside the cluster and supports a cleaner microservice architecture. Possible alternatives include Consul or relying only on Kubernetes-native service discovery.
+
+Spring Boot is used for the Java backend services, especially the gateway, Eureka server, and document-service. It provides the core framework for implementing the Java microservices and integrates well with cloud deployment and embedded server support. It is necessary because the current backend is designed around Spring. Possible alternatives include Quarkus or Micronaut.
+
+The document-service is the main Java business service in the deployed flow. It handles document upload, stores metadata in PostgreSQL, publishes processing jobs to RabbitMQ, and exposes the status update endpoint used by the processing-service. This service is necessary because it coordinates the full document-processing workflow.
+
+Python with FastAPI is used for the processing-service. This service consumes RabbitMQ messages, reads uploaded files, extracts text from files such as PDF, PPTX, and TXT, chunks the extracted content, and sends an HTTP callback to update document status. This is necessary because Python has strong libraries for document parsing and text processing. Possible alternatives include Flask or Django REST Framework.
+
+PostgreSQL is used as the relational database for storing document metadata and processing status. It is necessary because the system needs structured persistent storage for uploaded document records. Possible alternatives include MySQL or MariaDB.
+
+RabbitMQ is used as the asynchronous message broker between document-service and processing-service. The document-service publishes processing jobs, and the processing-service consumes them over AMQP. This is necessary because document processing should happen asynchronously instead of blocking the upload request. Possible alternatives include Apache Kafka or Redis Streams.
+
+The uploads PersistentVolumeClaim, named uploads-pvc, is used as shared file storage between document-service and processing-service. Uploaded files are written by document-service and later read by processing-service from the same mounted path. This is necessary because both services need access to the same file after upload. Possible alternatives include object storage such as S3-compatible storage, OpenStack Swift, or NFS.
+
+CSC Rahti 2 with OpenShift 4 is the cloud deployment platform used for the project. It manages container scheduling, restarts, internal networking, persistent volumes, services, and the public route with TLS. It is necessary because the deliverable requires a live cloud deployment. Possible alternatives include Kubernetes on another cloud provider, AWS ECS, or Google Cloud Run.
+
+Docker is used to package each service into a container image together with its runtime dependencies. This is necessary because the deployment platform runs workloads as containers and because Docker makes the runtime environment reproducible across local and cloud setups. A possible alternative is Podman.
+
+The OpenShift Route is used as the public HTTPS entry point for the deployed gateway. It provides external access and TLS edge termination without requiring a separately managed external reverse proxy. This is necessary because the API must be publicly reachable in the cloud. Possible alternatives include Kubernetes Ingress or an NGINX reverse proxy.
+
+For the application server layer, the Java services run with Spring Boot’s embedded Tomcat. This is an appropriate choice because it allows each Java microservice to run independently without requiring a separate standalone Java application server. Alternatives include Jetty or Undertow.
+
+The Python processing-service runs through its Python application server/runtime for FastAPI. This is necessary to expose the processing endpoints and support the callback and service logic. Alternatives include Gunicorn with Uvicorn workers or Hypercorn.
+
+For monitoring and control, OpenShift itself provides the main operational tooling. Pod status, readiness, liveness, rollout state, restart behavior, logs, and debugging were managed through the platform and the oc command-line tool. This is necessary because the deployment must be monitored and controlled after release. Alternatives in a VM-based setup would include supervisor, systemd, or other service managers.
 
 ---
 
