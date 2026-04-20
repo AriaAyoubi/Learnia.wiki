@@ -97,7 +97,10 @@ You must provide an architecture diagram of the system ready for production depl
 
 ---
 
-:pencil2: *Add your diagram here*
+### Deployment architecture diagram
+<img width="1575" height="1363" alt="image" src="https://github.com/user-attachments/assets/8e7c646b-d408-43dd-a024-2f2b9839668d" />
+
+The Learnia document-processing pipeline is deployed on CSC Rahti 2 (OpenShift 4) in the `learnia` namespace. All external traffic enters through an OpenShift Route with TLS edge termination at `https://gateway-learnia.2.rahtiapp.fi`. The Spring Cloud Gateway routes requests to internal services. The document-service stores metadata in PostgreSQL and publishes processing jobs to RabbitMQ. The processing-service consumes queue messages, reads the uploaded file from the shared persistent volume, extracts and chunks text, and sends an HTTP callback to update the document status. Because the storage setup uses a ReadWriteOnce volume, document-service and processing-service are scheduled onto the same Kubernetes node so they can share the uploads volume.
 
 ---
 
