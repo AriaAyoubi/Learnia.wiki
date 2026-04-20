@@ -75,6 +75,70 @@ https://github.com/AmirhosseinAyoubi/Learnia/tree/feat/document/spring-boot-serv
 Processing-service routes:  
 https://github.com/AmirhosseinAyoubi/Learnia/tree/feat/document/python-services/processing-service/src/routers
 
+**Base URL (production):** `https://gateway-learnia.2.rahtiapp.fi`  
+**Media type:** `application/json` for all request and response bodies  
+**Authentication:** `X-API-Key` header required on all protected endpoints
+
+---
+
+## Document Service
+
+All document-service endpoints are available under the path prefix `/api/v1/documents` through the gateway, routed internally to `document-service:8084/documents`.
+
+---
+
+### GET /api/v1/documents
+
+**Purpose:** Retrieve a list of all documents in the system.
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+| Accept | No | `application/json` (default) |
+
+**Request body**  
+None.
+
+**Response headers**
+
+| Header | Value |
+|---|---|
+| Content-Type | `application/json` |
+
+**Response body**  
+JSON array of document objects.
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID string | Unique document identifier |
+| title | string | Document title |
+| fileName | string | Original filename |
+| fileType | string | File type, for example `pdf`, `pptx`, or `txt` |
+| fileSize | number | File size in bytes |
+| fileUrl | string | Absolute path to the file on the server |
+| processingStatus | string | `PENDING`, `PROCESSING`, `COMPLETED`, or `FAILED` |
+| createdAt | string | ISO-8601 datetime |
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Success, returns array, which may be empty |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 500 Internal Server Error | Unexpected server error |
+
+**Example request**
+
+```http
+
+GET /api/v1/documents HTTP/1.1
+
+Host: gateway-learnia.2.rahtiapp.fi
+
+X-API-Key: your-api-key
+```
 # Web API deployment
 
 **NOTE: This section might have some changes along the course, please stay tunned to possible modifications. They will be discussed in Discord / Lovelace**
@@ -188,11 +252,9 @@ You must deploy the Wep API in environment similar to the one proposed in Exerci
 
 # Use of AI
 
----
-
 :pencil: If you have use AI during this deliverable, explain what tool/s you have used and how. 
+ChatGPT was used . It was used to help explain deployment concepts and to write some parts of wiki.
 
----
 
 # Resources allocation
 |**Task** | **Student**|**Estimated time**|
