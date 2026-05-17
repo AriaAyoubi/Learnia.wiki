@@ -92,14 +92,27 @@ The Learnia API is accessible through a central API Gateway at `http://localhost
 | Processing Health | `/api/v1/processing/health` | Health check for processing service | GET | ✓ |
 | Document Process | `/api/v1/processing/process` | Upload a PDF, PPTX, or TXT file and receive extracted text as chunks | POST | ✓ |
 
-### Other Python Microservices (health endpoints only at this stage)
+### AI Service (`/api/v1/ai`) — implemented by `routers/ai.py`
+
+| Resource name | Resource URL | Resource description | Supported Methods | Implemented |
+|:---:|:---:|:---:|:---:|:---:|
+| AI Health | `/api/v1/ai/health` | Health check for AI service | GET | ✓ |
+| Analyze Document | `/api/v1/ai/analyze` | Trigger LLM analysis for a document; generates summary, key concepts, and flashcards | POST | ✓ |
+| AI Materials | `/api/v1/ai/materials/{document_id}` | Retrieve the AI-generated study materials for a document | GET | ✓ |
+| Delete Materials | `/api/v1/ai/materials/{document_id}` | Delete all AI-generated materials for a document | DELETE | ✓ |
+
+### Export Service (`/export`) — implemented by `routers/export.py`
+
+| Resource name | Resource URL | Resource description | Supported Methods | Implemented |
+|:---:|:---:|:---:|:---:|:---:|
+| Export Health | `/health` | Health check for export service | GET | ✓ |
+| Export Materials | `/export/{document_id}?format=…` | Download AI study materials as Markdown, Anki TSV, or plain text | GET | ✓ |
+
+### Content Service (`/api/v1/content`) — health endpoint only
 
 | Resource name | Resource URL | Resource description | Supported Methods | Implemented |
 |:---:|:---:|:---:|:---:|:---:|
 | Content Health | `/api/v1/content/health` | Health check for content service | GET | ✓ |
-| AI Health | `/api/v1/ai/health` | Health check for AI service | GET | ✓ |
-| Question Health | `/api/v1/questions/health` | Health check for question service | GET | ✓ |
-| Quiz Health | `/api/v1/quizzes/health` | Health check for quiz service | GET | ✓ |
 
 ---
 

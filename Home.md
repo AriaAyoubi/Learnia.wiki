@@ -5,6 +5,6 @@
 |Author 2 name|Seyedehsahar Fatemi Abhari|                
 |Author 3 name|Seyedata Jodeiri Seyedian|                                               
 |Evaluation mode |       |
-|API repo|               |
-|Client Repo|            |
-|Auxiliary service repo| |                
+|API repo| https://github.com/AriaAyoubi/Learnia |
+|Client Repo| https://github.com/AriaAyoubi/Learnia/tree/main/client-tui |
+|Auxiliary service repo| https://github.com/AriaAyoubi/Learnia/tree/main/python-services/export-service |                

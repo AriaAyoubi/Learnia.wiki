@@ -45,42 +45,70 @@ You can get a maximum of 25 points after completing this section. You can check 
 
 ## Client application description
 ### Overview
-<details>
-<summary>
-:bookmark_tabs:&nbsp;&nbsp;<strong>Content that must be included in the section</strong>
-</summary>
 
-<bloquote>
-You must provide a description of the application. You must clarify which are the goals of the application and why a user would like to use this application. <strong>You must also state what is the functionality provided by the RESTful API used by this application.</strong>
+Learnia TUI is a **terminal-based study assistant** built with [Textual](https://github.com/Textualize/textual), a modern Python ncurses-equivalent framework. It gives students a fully keyboard-driven interface to the Learnia platform without requiring a web browser.
 
+**Goals of the application:**
+- Let students upload study materials (PDF, PPTX, TXT) directly from the terminal and track processing status in real time.
+- Trigger AI analysis on uploaded documents and review AI-generated **summaries**, **key concepts**, and **flashcard sets** in a tabbed viewer.
+- Run an interactive **flashcard quiz** (self-assessment) using the AI-generated cards, with a score summary at the end.
+- Manage personal API keys (create, list, revoke) with one-click clipboard copy of the new key.
+- Export AI study materials to portable file formats (Markdown, Anki TSV, plain text) through the auxiliary export service.
 
-</bloquote>
+**Why would a user prefer the TUI over a web client?**  
+Students who work predominantly in the terminal (e.g. on a remote server via SSH) can use Learnia without switching context to a browser. The application works in any terminal that supports 256-colour ANSI codes, including VS Code's integrated terminal.
 
-</details>
+**API resources consumed by this client:**
 
----
-:pencil2: *Write here your application description*
+| Service | Endpoints used | Purpose |
+|---|---|---|
+| Auth service | `GET /api/v1/auth/validate` | Validate the API key at login |
+| Auth service | `GET /api/v1/auth/keys` | List API keys |
+| Auth service | `POST /api/v1/auth/keys` | Create API key |
+| Auth service | `DELETE /api/v1/auth/keys/{id}` | Revoke API key |
+| Document service | `GET /api/v1/documents` | List documents |
+| Document service | `POST /api/v1/documents/upload` + `POST /api/v1/documents` | Upload and register a document |
+| Document service | `DELETE /api/v1/documents/{id}` | Delete a document |
+| AI service | `POST /api/v1/ai/analyze` | Trigger AI analysis |
+| AI service | `GET /api/v1/ai/materials/{id}` | Retrieve AI-generated materials |
+| AI service | `DELETE /api/v1/ai/materials/{id}` | Delete AI materials |
+| Export service | `GET /export/{id}?format=…` | Export materials to a file |
 
 ---
 
 ### Functional requirements
 
-<details>
-<summary>
-:bookmark_tabs:&nbsp;&nbsp;<strong>Content that must be included in the section</strong>
-</summary>
+The diagram below maps each use case to the API resource it depends on.
 
-<bloquote>
-Provide a use case diagram of your application. For each case, specify which is the API resource/s that cover the given functionality
+```mermaid
+graph LR
+    Student((Student))
+    Admin((Admin))
 
-</bloquote>
+    Student --> UC1["Authenticate with API key\n→ GET /api/v1/auth/validate"]
+    Student --> UC2["View dashboard & service health\n→ GET /actuator/health (each service)"]
+    Student --> UC3["Upload study document\n→ POST /documents/upload\n→ POST /documents"]
+    Student --> UC4["Browse document list\n→ GET /documents"]
+    Student --> UC5["Delete document\n→ DELETE /documents/{id}"]
+    Student --> UC6["Trigger AI analysis\n→ POST /ai/analyze"]
+    Student --> UC7["View AI summary\n→ GET /ai/materials/{id}"]
+    Student --> UC8["View key concepts\n→ GET /ai/materials/{id}"]
+    Student --> UC9["View flashcards\n→ GET /ai/materials/{id}"]
+    Student --> UC10["Take flashcard quiz\n(client-side, uses cached materials)"]
+    Student --> UC11["Delete AI materials\n→ DELETE /ai/materials/{id}"]
+    Student --> UC12["Export study materials\n→ GET /export/{id}?format=…"]
 
-</details>
+    Admin --> UC1
+    Admin --> UC13["List API keys\n→ GET /api/v1/auth/keys"]
+    Admin --> UC14["Create API key\n→ POST /api/v1/auth/keys"]
+    Admin --> UC15["Revoke API key\n→ DELETE /api/v1/auth/keys/{id}"]
+    Admin --> UC16["Copy API key to clipboard\n(client-side OS integration)"]
 
----
-
-
-:pencil2: *Draw your diagram here including a discussion of use cases*
+    UC6 --> UC7
+    UC6 --> UC8
+    UC6 --> UC9
+    UC9 --> UC10
+```
 
 ---
 
@@ -88,73 +116,157 @@ Provide a use case diagram of your application. For each case, specify which is 
 ## Client design
 ### GUI layout
 
-<details>
-<summary>
-:bookmark_tabs:&nbsp;&nbsp;<strong>Content that must be included in the section</strong>
-</summary>
+The TUI uses a header/sidebar/content/footer layout. The exact widget composition for each screen is shown below.
 
-<bloquote>
-Draw a diagram of the client layout. Students can use any software they want to do the sketching. For more professional-like design, students can use any wireframing tool available in Internet. Some of them can be found from <a href="https://zapier.com/blog/best-wireframe-tools/">https://zapier.com/blog/best-wireframe-tools/</a>. <a href="http://pencil.evolus.vn/Default.html">Pencil </a>is free, open source and easy to use. Other options are Visio and Balsamiq (you need a license). You can also create the UI using a paper and a pencil and scan the resulting drawing.
-</bloquote>
+```mermaid
+graph TD
+    subgraph LoginScreen
+        LS_logo[ASCII logo]
+        LS_input[Input: X-API-Key]
+        LS_status[Status label]
+        LS_btn[Button: Connect]
+        LS_footer[Footer — Ctrl+Q Quit]
+    end
 
-</details>
+    subgraph DashboardScreen
+        DS_sidebar["Sidebar\n[1] Documents · [2] API Keys · Quit"]
+        DS_health["Health panel\n✓/✗ doc · ai · auth services"]
+        DS_stats[Stats: document count]
+        DS_footer[Footer — 1·2·Esc]
+    end
 
----
+    subgraph DocumentsScreen
+        DoS_toolbar["Toolbar — Upload·Delete·Analyze·Refresh"]
+        DoS_table["DataTable: Title | Type | Status | Created"]
+        DoS_status[Status bar]
+        DoS_footer[Footer — U·D·A·R·Enter·Esc]
+    end
 
-:pencil2: *Add your diagrams here*
+    subgraph UploadModal
+        UM_title[Title input]
+        UM_path[File path input]
+        UM_btns[Upload · Cancel]
+    end
+
+    subgraph DocumentDetailScreen
+        DD_infobar["Info bar: Title | Type | Status | ID"]
+        DD_action["Action bar — Analyze·Quiz·Export·Delete Materials·Back"]
+        DD_tabs["TabbedContent\n📝 Summary | 🔑 Key Concepts | 🃏 Flashcards"]
+        DD_status[Status bar]
+        DD_footer[Footer — A·Q·E·X·Esc]
+    end
+
+    subgraph QuizScreen
+        QZ_progress["Progress bar: card N/total · ✓ N ✗ N"]
+        QZ_question["Question box (accent border)"]
+        QZ_answer["Answer box (success border, hidden until reveal)"]
+        QZ_hint[Hint label]
+        QZ_action["Action bar — Reveal·Got it·Try again·Back"]
+        QZ_results["Results view (shown on finish)\nScore · Verdict · Retry hint"]
+    end
+
+    subgraph ExportModal
+        EM_select["Format selector\nMarkdown · Anki TSV · Plain text"]
+        EM_path[Save-path input]
+        EM_btns[Export · Cancel]
+    end
+
+    subgraph APIKeysScreen
+        AK_toolbar["Toolbar — New Key · Revoke"]
+        AK_table["DataTable: Note | Active | Created | ID"]
+        AK_status[Status bar]
+        AK_footer[Footer — N·R·Esc]
+    end
+
+    subgraph NewKeyModal
+        NKM_userid[User ID input]
+        NKM_note[Note input]
+        NKM_btns[Create · Cancel]
+    end
+
+    subgraph KeyCreatedModal
+        KCM_value[Key value label]
+        KCM_copy[Copy to Clipboard button]
+        KCM_done[I've copied it button]
+    end
+```
 
 ---
 
 ### Screen workflow
 
-<details>
-<summary>
-:bookmark_tabs:&nbsp;&nbsp;<strong>Content that must be included in the section</strong>
-</summary>
+```mermaid
+stateDiagram-v2
+    [*] --> LoginScreen
 
-<bloquote>
-Draw the screen workflow of your client (show the possible screens that you can access from one specific screen, that is a hierarchy of screens)
+    LoginScreen --> DashboardScreen : valid API key
+    LoginScreen --> LoginScreen     : invalid key / network error
 
-</bloquote>
+    DashboardScreen --> DocumentsScreen : press 1
+    DashboardScreen --> APIKeysScreen   : press 2
+    DashboardScreen --> [*]             : Quit
 
-</details>
+    DocumentsScreen --> DashboardScreen      : Esc
+    DocumentsScreen --> UploadModal          : press U
+    DocumentsScreen --> DocumentDetailScreen : press Enter on row
+    DocumentsScreen --> DocumentsScreen      : D (delete) / A (analyze) / R (refresh)
 
----
+    UploadModal --> DocumentsScreen : submit or cancel
 
-:pencil2: *Add your diagrams here*
+    DocumentDetailScreen --> DocumentsScreen  : Esc
+    DocumentDetailScreen --> QuizScreen       : press Q (flashcards available)
+    DocumentDetailScreen --> ExportModal      : press E (materials available)
+    DocumentDetailScreen --> DocumentDetailScreen : A (analyze) / X (delete materials)
+
+    ExportModal --> DocumentDetailScreen : export or cancel
+
+    QuizScreen --> DocumentDetailScreen : Esc
+    QuizScreen --> QuizScreen           : Space (reveal) / Y / N / R (retry)
+
+    APIKeysScreen --> DashboardScreen : Esc
+    APIKeysScreen --> NewKeyModal     : press N
+    APIKeysScreen --> RevokeModal     : press R on selected key
+
+    NewKeyModal --> KeyCreatedModal : key created
+    NewKeyModal --> APIKeysScreen   : cancel
+
+    KeyCreatedModal --> APIKeysScreen : dismiss
+
+    RevokeModal --> APIKeysScreen : confirm or cancel
+```
 
 ## Client implementation
 
-<details>
-<summary>
-:computer:&nbsp;&nbsp;&nbsp;&nbsp; <strong>TODO: SOFTWARE TO DELIVER IN THIS SECTION</strong>
-</summary>
+The TUI client is implemented in Python using the **Textual** framework (v0.47.1). All HTTP communication is handled by **httpx** (v0.25.1) via a thin wrapper class `LearniaClient` in `api/client.py`. The application authenticates all requests using the `X-API-Key` header.
 
-<bloquote>
-<strong>The code repository must contain: </strong>
-<ol>
-	<li>The source code for the client application.&nbsp;</li>
-	<li>External libraries. You can also report them in the <a href="doc/README.md">README.md</a> if the libraries are very big or need to be installed.</li>
-	<li>The code for testing the application (if it exists).</li>
-	<li>We recommend to include a set of scripts to run your application and tests (if they exist).</li>
-	<li>A <a href="doc/README.md">README.md</a> file containing:
-		<ul>
-			<li>Dependencies (external libraries)</li>
-			<li>How to setup/install the client</li>
-			<li>How to configure and run the client</li>
-			<li>How to run the different tests of your client (if you have implemented unit testing)</li>
-		</ul>
-	</li>
-</ol>
-<strong>NOTE: Your code MUST be clearly documented. </strong>For each public method/function you must provide: a short description of the method, input parameters, output parameters, exceptions (when the application can fail and how to handle such fail). Check Exercise 4 for examples on how to document the code.
-<strong> addition, should be clear which is the code you have implemented yourself and which is the code that you have borrowed from other sources or generated by AI.</strong>
-</bloquote>
+**Source code:** https://github.com/AriaAyoubi/Learnia/tree/main/client-tui
 
-</details>
+**Full installation and run instructions** are in the [client-tui README](https://github.com/AriaAyoubi/Learnia/blob/main/client-tui/README.md).
 
----
+Key implementation decisions:
+- Textual's `work()` decorator wraps every API call so network I/O runs in a thread pool and never blocks the UI event loop.
+- The `LearniaClient` is created once on the `App` object after login and shared across all screens via `self.app.api_client`.
+- Service base URLs default to the live Rahti deployment but can be overridden via environment variables (`LEARNIA_DOC_URL`, `LEARNIA_AI_URL`, `LEARNIA_AUTH_URL`) for local development.
+- All destructive actions (delete document, revoke key) are guarded by a confirmation modal before the API call is made.
+- The login screen validates the API key against `GET /api/v1/auth/validate` rather than a health endpoint, ensuring that an incorrect key is rejected before navigation.
 
-:pencil2: *Implement your client and include a few screenshots of the final version of the client to show that meets the requirements*
+```
+client-tui/
+├── app.py                    # Entry point — LearniaApp(App)
+├── pyproject.toml            # Ruff linter configuration
+├── requirements.txt          # Python dependencies
+├── api/
+│   ├── __init__.py
+│   └── client.py             # LearniaClient — all HTTP calls (httpx)
+└── screens/
+    ├── __init__.py
+    ├── login.py              # LoginScreen
+    ├── dashboard.py          # DashboardScreen
+    ├── documents.py          # DocumentsScreen + UploadModal + DeleteModal
+    ├── document_detail.py    # DocumentDetailScreen + ExportModal
+    ├── quiz.py               # QuizScreen (flashcard self-assessment)
+    └── api_keys.py           # APIKeysScreen + NewKeyModal + RevokeModal + KeyCreatedModal
+```
 
 ---
 
@@ -163,93 +275,95 @@ Draw the screen workflow of your client (show the possible screens that you can 
 
 ## Service description
 ### Overview
-<details>
-<summary>
-:bookmark_tabs:&nbsp;&nbsp;<strong>Content that must be included in the section</strong>
-</summary>
 
-<bloquote>
-You must provide a description of the service. You must clarify which are the goals of the service and how it interacts with your API (and possibly the client). The service can be autonomous entity that does some automated work on the API (data cleaning, calculating composites etc.), or it can be commanded from the client interface to perform heavier tasks that would clog the API server itself (statistics generation, recommendation algorithms etc.). 
+The **export-service** is a Python/FastAPI microservice that converts AI-generated study materials stored in the ai-service into portable, user-ready file formats.
 
+**Goals:**
+- Provide a single, format-agnostic export endpoint so the TUI client can download study materials without embedding any formatting logic.
+- Support three output formats: Markdown study guide (`.md`), Anki-importable TSV deck (`.txt`), and plain-text printable notes (`.txt`).
+- Act as a dedicated format-translation layer so the ai-service remains format-agnostic and each service has a clear, single responsibility.
 
-</bloquote>
+**How it interacts with the API:**
+1. The TUI client calls `GET /export/{document_id}?format=<fmt>` with an `X-API-Key` header.
+2. The export-service forwards the key to the auth-service (`POST /api/v1/auth/keys/validate`) to authenticate the caller.
+3. On success, it fetches the JSON materials from the ai-service (`GET /api/v1/ai/materials/{id}`).
+4. It runs the appropriate formatter and streams back the resulting file bytes with a `Content-Disposition: attachment` header.
 
-</details>
-
----
-
-:pencil2: *Write your description here*
+**Source code:** https://github.com/AriaAyoubi/Learnia/tree/main/python-services/export-service
 
 ---
 
 ### Functional requirements
 
-<details>
-<summary>
-:bookmark_tabs:&nbsp;&nbsp;<strong>Content that must be included in the section</strong>
-</summary>
+The diagram below shows how the export-service communicates with the other services in the ecosystem.
 
-<bloquote>
-Provide a diagram that shows how the service communicates with other parts in the ecosystem.
+```mermaid
+graph LR
+    subgraph Client
+        TUI["TUI Client\n(client-tui)"]
+    end
 
-</bloquote>
+    subgraph Python Services
+        ES["export-service\n:8004"]
+        AI["ai-service\n:8003"]
+        AUTH["auth-service\n:8085"]
+    end
 
-</details>
+    TUI -->|"GET /export/{id}?format=…\nX-API-Key"| ES
+    ES -->|"GET /api/v1/ai/materials/{id}\nX-API-Key"| AI
+    ES -->|"POST /api/v1/auth/keys/validate\nX-API-Key"| AUTH
+```
 
----
+**Export formats supported:**
 
-:pencil2: *Put your diagram here*
+| `format` value | MIME type | Extension | Content |
+|---|---|---|---|
+| `markdown` | `text/markdown` | `.md` | H1/H2 study guide with bold Q/A flashcards |
+| `anki` | `text/plain` | `.txt` | Anki-importable TSV with `#separator:tab` headers |
+| `text` | `text/plain` | `.txt` | Plain-text study sheet with ASCII section headers |
+
+**API surface of the export-service:**
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Liveness probe — returns `{"status":"healthy"}` |
+| GET | `/` | Service info and list of supported formats |
+| GET | `/export/{document_id}?format=…` | Download study materials in the requested format |
 
 ---
 ## Auxiliary service implementation
 
-<details>
-<summary>
-:computer:&nbsp;&nbsp;&nbsp;&nbsp; <strong>TODO: SOFTWARE TO DELIVER IN THIS SECTION</strong>
-</summary>
+The export-service is fully implemented. See [python-services/export-service/](https://github.com/AriaAyoubi/Learnia/tree/main/python-services/export-service) for source code, tests, and Dockerfile.
 
-<bloquote>
-<strong>The code repository must contain: </strong>
-<ol>
-	<li>The source code for the auxiliary service.&nbsp;</li>
-	<li>External libraries. You can also report them in the <a href="doc/README.md">README.md</a> if the libraries are very big or need to be installed.</li>
-	<li>The code for testing the service (if it exists).</li>
-	<li>We recommend to include a set of scripts to run your service and tests (if they exist).</li>
-	<li>A <a href="doc/README.md">README.md</a> file containing:
-		<ul>
-			<li>Dependencies (external libraries)</li>
-			<li>How to setup/install the service</li>
-			<li>How to configure and run the service</li>
-			<li>How to run the different tests of your service (if you have implemented unit testing)</li>
-		</ul>
-	</li>
-</ol>
-<strong>NOTE: Your code MUST be clearly documented. </strong>For each public method/function you must provide: a short description of the method, input parameters, output parameters, exceptions (when the application can fail and how to handle such fail). Check Exercise 4 for examples on how to document the code.
-<strong> Should be clear which is the code you have implemented yourself and which is the code that you have borrowed from other sources or generated by AI.</strong>
-</bloquote>
+All 29 tests pass (18 formatter unit tests + 11 router integration tests). Run with:
 
-</details>
-
----
-
-:pencil2: *Do not need to write anything here. Implement your service*
+```bash
+cd python-services/export-service
+source .venv/bin/activate
+pytest tests/ -v
+```
 
 ---
 
 
 # Use of AI
 
----
+**Claude Code (Anthropic)** was used throughout this deliverable as a coding assistant. Specifically:
+- Generating boilerplate for Textual screens (widget composition, keybindings, CSS layout) based on specification prompts.
+- Debugging async/threading issues in the TUI (`work()` decorator usage, thread-safe `notify()` calls).
+- Generating the export-service formatter functions (`to_markdown`, `to_anki_csv`, `to_plain_text`) from format specifications.
+- Writing the pytest test suite for the export-service formatters and router.
+- Drafting this wiki documentation.
 
-:pencil: If you have use AI during this deliverable, explain what tool/s you have used and how. 
+All generated code was reviewed, tested, and adjusted by the team before committing. Claude was not given access to any external systems or credentials.
 
 ---
 
 # Resources allocation
 |**Task** | **Student**|**Estimated time**|
 |:------: |:----------:|:----------------:|
-|||| 
-|||| 
-|||| 
-|||| 
-|||| 
+| TUI client design, implementation, and testing (all screens, API client, quiz, export) | Seyedehsahar Fatemi Abhari | 35h |
+| Export service design, implementation, tests, and README | Seyedehsahar Fatemi Abhari | 12h |
+| Wiki documentation for Deadline 5 | Seyedehsahar Fatemi Abhari | 4h |
+| Code review and integration testing | Amirhossein Ayoubi Khosroshahi | 3h |
+| Deployment of export service on Rahti | Seyedata Jodeiri Seyedian | 2h |
