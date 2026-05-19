@@ -662,27 +662,88 @@ You must provide an architecture diagram of the system ready for production depl
 ---
 
 ### Deployment architecture diagram
-<img width="1575" height="1363" alt="image" src="https://github.com/user-attachments/assets/8e7c646b-d408-43dd-a024-2f2b9839668d" />
 
-The Learnia platform is deployed on CSC Rahti 2 (OpenShift 4) in the `learnia` namespace. The full component set is:
+```mermaid
+flowchart TB
+    Client(["🖥  TUI Client\nclient-tui"])
+    GroqAPI(["🤖  Groq LLM API\nexternal"])
 
-**External traffic path:**  
-All external HTTPS traffic enters through an OpenShift Route with TLS edge termination at `https://gateway-learnia.2.rahtiapp.fi`. Spring Cloud Gateway routes requests to the correct internal service based on URL path prefix.
+    subgraph Rahti ["☁  CSC Rahti 2 — OpenShift 4  (learnia namespace)"]
+        Route["OpenShift Route\nTLS edge termination\nhttps://gateway-learnia.2.rahtiapp.fi"]
 
-**Spring Boot services (Java):**
-- **auth-service** — manages API keys; validates `X-API-Key` headers on behalf of other services
-- **document-service** — stores document metadata in PostgreSQL, writes uploaded files to a shared PersistentVolumeClaim, and publishes document-processing jobs to RabbitMQ
+        subgraph GatewayLayer ["Routing & Discovery"]
+            GW["Spring Cloud Gateway\n:8080"]
+            Eureka["Eureka Registry\n:8761"]
+        end
 
-**Python services (FastAPI):**
-- **processing-service** — consumes RabbitMQ messages, reads uploaded files from the shared volume, extracts and chunks text (PDF/PPTX/TXT), and sends an HTTP callback to document-service to update the processing status
-- **ai-service** — receives chunk text from the document pipeline, calls the Groq LLM API (OpenAI-compatible), and stores the generated summary, key concepts, and flashcards in its own SQLite database
-- **export-service** — fetches materials from ai-service and converts them to Markdown, Anki TSV, or plain text for client download
+        subgraph JavaServices ["Java / Spring Boot"]
+            Auth["Auth Service\n:8085"]
+            DocSvc["Document Service\n:8084"]
+        end
 
-**Infrastructure components:**
-- **PostgreSQL** — relational database for document metadata (document-service)
-- **RabbitMQ** — asynchronous message broker between document-service and processing-service
-- **Redis** — in-process cache and token blacklist store, deployed as part of the stack (included in `docker-compose.yml`). Redis is available to the auth-service for future short-lived blacklisting of revoked API keys, complementing the current database-backed revocation mechanism.
-- **PersistentVolumeClaim (`uploads-pvc`)** — shared block storage between document-service and processing-service; `ReadWriteOnce`, so both pods are scheduled on the same node
+        subgraph PythonServices ["Python / FastAPI"]
+            ProcSvc["Processing Service\n:8002"]
+            AISvc["AI Service\n:8003"]
+            ExportSvc["Export Service\n:8004"]
+        end
+
+        subgraph Infra ["Infrastructure"]
+            PG[("PostgreSQL\n:5432")]
+            MQ[("RabbitMQ\n:5672")]
+            Redis[("Redis\n:6379")]
+            PVC[("uploads-pvc\nshared block storage")]
+        end
+    end
+
+    %% External traffic
+    Client  -->|"HTTPS"| Route
+    Route   --> GW
+
+    %% Gateway routing
+    GW -->|"/api/v1/auth/**"| Auth
+    GW -->|"/api/v1/documents/**"| DocSvc
+    GW -->|"/api/v1/ai/**"| AISvc
+    GW -->|"/export/**"| ExportSvc
+
+    %% Service discovery
+    GW      <-->|"service discovery"| Eureka
+    Auth    <-->|"register"| Eureka
+    DocSvc  <-->|"register"| Eureka
+
+    %% Document pipeline
+    DocSvc  -->|"store metadata"| PG
+    DocSvc  -->|"write file"| PVC
+    DocSvc  -->|"publish job"| MQ
+    MQ      -->|"consume job"| ProcSvc
+    ProcSvc -->|"read file"| PVC
+    ProcSvc -->|"status callback"| DocSvc
+
+    %% AI & Export
+    AISvc     -->|"LLM request"| GroqAPI
+    ExportSvc -->|"fetch materials"| AISvc
+    ExportSvc -->|"validate key"| Auth
+
+    %% Auth / Redis
+    Auth    -.->|"token blacklist\n(prepared)"| Redis
+```
+
+**Component roles:**
+
+| Component | Type | Role |
+|---|---|---|
+| OpenShift Route | Ingress | TLS edge termination; single public HTTPS entry point |
+| Spring Cloud Gateway | Spring Boot | Routes requests to backend services by URL prefix; registered with Eureka |
+| Eureka Registry | Spring Boot | Service registry; Gateway resolves service names dynamically |
+| Auth Service | Spring Boot | Manages and validates API keys; used by Gateway and Python services for auth |
+| Document Service | Spring Boot | Stores document metadata in PostgreSQL, uploads files to shared PVC, publishes processing jobs to RabbitMQ |
+| Processing Service | FastAPI | Consumes RabbitMQ jobs, extracts text from PDF/PPTX/TXT, sends HTTP status callback to Document Service |
+| AI Service | FastAPI | Calls Groq LLM API with extracted text; stores summary, key concepts, and flashcards |
+| Export Service | FastAPI | Fetches AI materials and converts them to Markdown, Anki TSV, or plain text |
+| PostgreSQL | Database | Persistent storage for document records and API keys |
+| RabbitMQ | Message broker | Decouples document upload from text processing (async pipeline) |
+| Redis | Cache / store | Token blacklist for revoked API keys (deployed; wired to auth-service) |
+| uploads-pvc | Shared storage | ReadWriteOnce PVC shared by Document Service (writer) and Processing Service (reader) |
+| Groq LLM API | External service | Provides LLM inference (OpenAI-compatible, free tier) |
 
 **Verified live health endpoints:**
 
