@@ -67,39 +67,42 @@ For all resources you must cover:
 
 ---
 
-
-:pencil2: <em>Put the link to your API documentation here</em>
-
-API documentation is not yet available as a generated Swagger/OpenAPI endpoint. For endpoint details, refer to the controller source code:
-https://github.com/AmirhosseinAyoubi/Learnia/tree/feat/document/spring-boot-services/learnia-document-service/src/main/java/com/learnia/document/web
-Processing-service routes:  
-https://github.com/AmirhosseinAyoubi/Learnia/tree/feat/document/python-services/processing-service/src/routers
+**Interactive API documentation (FastAPI services, live):**
+- AI Service Swagger UI: `https://ai-service-learnia.2.rahtiapp.fi/docs`
+- Processing Service Swagger UI: `https://processing-service-learnia.2.rahtiapp.fi/docs`
+- Export Service: `https://export-service-learnia.2.rahtiapp.fi/docs`
 
 **Base URL (production):** `https://gateway-learnia.2.rahtiapp.fi`  
-**Media type:** `application/json` for all request and response bodies  
+**Media type:** `application/json` for all request/response bodies unless noted otherwise  
 **Authentication:** `X-API-Key` header required on all protected endpoints
 
 ---
 
-## Document Service
-
-All document-service endpoints are available under the path prefix `/api/v1/documents` through the gateway, routed internally to `document-service:8084/documents`.
+## Auth Service — API Keys (`/api/v1/auth/keys`)
 
 ---
 
-### GET /api/v1/documents
-
-**Purpose:** Retrieve a list of all documents in the system.
+### POST /api/v1/auth/keys — Create a new API key
 
 **Request headers**
 
 | Header | Required | Value |
 |---|---|---|
-| X-API-Key | Yes | A valid API key |
-| Accept | No | `application/json` (default) |
+| Content-Type | Yes | `application/json` |
 
-**Request body**  
-None.
+**Request body**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| userId | string | Yes | UUID of the user who owns this key |
+| note | string | No | Human-readable label for the key |
+
+```json
+{
+  "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "note": "TUI client - laptop"
+}
+```
 
 **Response headers**
 
@@ -107,38 +110,535 @@ None.
 |---|---|
 | Content-Type | `application/json` |
 
-**Response body**  
-JSON array of document objects.
+**Response body (201 Created)**
+
+| Field | Type | Description |
+|---|---|---|
+| id | UUID | Key identifier |
+| keyValue | string | The plaintext key — shown only once |
+| userId | UUID | Owner |
+| note | string | Label provided at creation |
+| active | boolean | Always `true` on creation |
+| createdAt | string | ISO-8601 datetime |
+
+```json
+{
+  "id": "a7c12d45-0001-0002-0003-000400050006",
+  "keyValue": "dev-api-key-1-a7c12d450001000200030004",
+  "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "note": "TUI client - laptop",
+  "active": true,
+  "createdAt": "2026-05-19T10:30:00"
+}
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 201 Created | Key created successfully |
+| 400 Bad Request | Missing `userId` field |
+| 500 Internal Server Error | Unexpected server error |
+
+**Error example (400):**
+```json
+{ "error": "userId is required" }
+```
+
+---
+
+### GET /api/v1/auth/keys — List API keys for a user
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Query parameters**
+
+| Parameter | Required | Description |
+|---|---|---|
+| userId | Yes | UUID of the user whose keys to list |
+
+**Example request**
+
+```http
+GET /api/v1/auth/keys?userId=3fa85f64-5717-4562-b3fc-2c963f66afa6 HTTP/1.1
+Host: gateway-learnia.2.rahtiapp.fi
+X-API-Key: dev-api-key-1-abc123
+```
+
+**Response body (200 OK)** — JSON array of key objects (same shape as above but without `keyValue`).
+
+```json
+[
+  {
+    "id": "a7c12d45-0001-0002-0003-000400050006",
+    "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "note": "TUI client - laptop",
+    "active": true,
+    "createdAt": "2026-05-19T10:30:00"
+  }
+]
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Success, may be an empty array |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+
+---
+
+### DELETE /api/v1/auth/keys/{id} — Revoke an API key
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Path parameter:** `id` — UUID of the key to revoke.
+
+**Response body (200 OK)**
+
+```json
+{ "message": "API key revoked successfully" }
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Key revoked |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 404 Not Found | Key ID does not exist |
+
+---
+
+### GET /api/v1/auth/validate — Validate an API key
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | The key to validate |
+
+**Response body (200 OK)**
+
+```json
+{ "valid": true, "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6" }
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Key is valid and active |
+| 401 Unauthorized | Key is missing, not found, or inactive |
+
+---
+
+## Document Service (`/api/v1/documents`)
+
+All document-service endpoints are available under `/api/v1/documents` through the gateway.
+
+---
+
+### GET /api/v1/documents — List all documents
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Request body:** None.
+
+**Response body (200 OK)** — JSON array.
 
 | Field | Type | Description |
 |---|---|---|
 | id | UUID string | Unique document identifier |
 | title | string | Document title |
 | fileName | string | Original filename |
-| fileType | string | File type, for example `pdf`, `pptx`, or `txt` |
+| fileType | string | `PDF`, `PPTX`, or `TXT` |
 | fileSize | number | File size in bytes |
-| fileUrl | string | Absolute path to the file on the server |
 | processingStatus | string | `PENDING`, `PROCESSING`, `COMPLETED`, or `FAILED` |
 | createdAt | string | ISO-8601 datetime |
+
+```json
+[
+  {
+    "id": "a1b2c3d4-0000-1111-2222-333344445555",
+    "title": "Lecture 3 — Neural Networks",
+    "fileName": "lecture3.pdf",
+    "fileType": "PDF",
+    "fileSize": 2048000,
+    "processingStatus": "COMPLETED",
+    "createdAt": "2026-05-18T14:22:00"
+  }
+]
+```
 
 **Status codes**
 
 | Code | Meaning |
 |---|---|
-| 200 OK | Success, returns array, which may be empty |
+| 200 OK | Success (may be an empty array) |
 | 401 Unauthorized | Missing or invalid `X-API-Key` |
-| 500 Internal Server Error | Unexpected server error |
+
+---
+
+### POST /api/v1/documents/upload — Upload a file
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+| Content-Type | Yes | `multipart/form-data` |
+
+**Request body (multipart form)**
+
+| Part | Type | Required | Description |
+|---|---|---|---|
+| file | binary | Yes | The document file (PDF, PPTX, or TXT) |
+
+**Response body (200 OK)**
+
+```json
+{
+  "fileName": "lecture3.pdf",
+  "fileUrl": "/uploads/a1b2c3d4-lecture3.pdf",
+  "fileSize": 2048000,
+  "fileType": "PDF"
+}
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | File stored; response contains path and metadata |
+| 400 Bad Request | No file in request, or unsupported file type |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+
+---
+
+### POST /api/v1/documents — Create a document record
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+| Content-Type | Yes | `application/json` |
+
+**Request body**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| title | string | Yes | Human-readable document title |
+| fileName | string | Yes | Filename returned by the upload step |
+| fileType | string | Yes | `PDF`, `PPTX`, or `TXT` |
+| fileSize | number | Yes | File size in bytes |
+| fileUrl | string | Yes | Path returned by the upload step |
+
+```json
+{
+  "title": "Lecture 3 — Neural Networks",
+  "fileName": "lecture3.pdf",
+  "fileType": "PDF",
+  "fileSize": 2048000,
+  "fileUrl": "/uploads/a1b2c3d4-lecture3.pdf"
+}
+```
+
+**Response body (201 Created)**
+
+```json
+{
+  "id": "a1b2c3d4-0000-1111-2222-333344445555",
+  "title": "Lecture 3 — Neural Networks",
+  "fileName": "lecture3.pdf",
+  "fileType": "PDF",
+  "fileSize": 2048000,
+  "processingStatus": "PENDING",
+  "createdAt": "2026-05-19T10:00:00"
+}
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 201 Created | Document record created; processing queued |
+| 400 Bad Request | Missing required fields |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+
+---
+
+### GET /api/v1/documents/{id} — Get a single document
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Path parameter:** `id` — UUID of the document.
+
+**Response body (200 OK)**
+
+```json
+{
+  "id": "a1b2c3d4-0000-1111-2222-333344445555",
+  "title": "Lecture 3 — Neural Networks",
+  "fileName": "lecture3.pdf",
+  "fileType": "PDF",
+  "fileSize": 2048000,
+  "processingStatus": "COMPLETED",
+  "createdAt": "2026-05-18T14:22:00"
+}
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Document found |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 404 Not Found | No document with that UUID |
+
+**Error example (404):**
+```json
+{ "error": "Document not found: a1b2c3d4-0000-1111-2222-333344445555" }
+```
+
+---
+
+### DELETE /api/v1/documents/{id} — Delete a document
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Path parameter:** `id` — UUID of the document.
+
+**Response:** `204 No Content` — empty body.
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 204 No Content | Document deleted |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 404 Not Found | No document with that UUID |
+
+---
+
+## AI Service (`/api/v1/ai`)
+
+Interactive documentation (Swagger UI): `https://ai-service-learnia.2.rahtiapp.fi/docs`
+
+---
+
+### POST /api/v1/ai/analyze — Trigger AI analysis for a document
+
+Sends the document's extracted text to the LLM and stores a summary, key concepts list, and flashcard set.
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+| Content-Type | Yes | `application/json` |
+
+**Request body**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| document_id | UUID string | Yes | ID of the document to analyse |
+
+```json
+{ "document_id": "a1b2c3d4-0000-1111-2222-333344445555" }
+```
+
+**Response body (200 OK)**
+
+```json
+{
+  "document_id": "a1b2c3d4-0000-1111-2222-333344445555",
+  "summary": "Neural networks are computational models inspired by the brain...",
+  "key_concepts": [
+    "Perceptron",
+    "Backpropagation",
+    "Activation functions",
+    "Gradient descent"
+  ],
+  "flashcards": [
+    { "question": "What is a perceptron?", "answer": "The simplest neural network unit, computing a weighted sum of inputs." },
+    { "question": "What does backpropagation compute?", "answer": "The gradient of the loss function with respect to each weight." }
+  ]
+}
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Analysis complete; materials stored and returned |
+| 400 Bad Request | Missing `document_id` or document has no extracted text |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 404 Not Found | Document ID does not exist |
+| 500 Internal Server Error | LLM API error |
+
+---
+
+### GET /api/v1/ai/materials/{document_id} — Retrieve AI materials
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Path parameter:** `document_id` — UUID of the document.
+
+**Response body (200 OK)** — same shape as the `/analyze` response.
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Materials found and returned |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 404 Not Found | No materials exist for this document |
+
+**Error example (404):**
+```json
+{ "detail": "No materials found for document a1b2c3d4-0000-1111-2222-333344445555" }
+```
+
+---
+
+### DELETE /api/v1/ai/materials/{document_id} — Delete AI materials
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Response body (200 OK)**
+
+```json
+{ "message": "Materials deleted for document a1b2c3d4-0000-1111-2222-333344445555" }
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Materials deleted |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 404 Not Found | No materials for that document |
+
+---
+
+## Export Service (`/export`)
+
+---
+
+### GET /export/{document_id}?format= — Download study materials as a file
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| X-API-Key | Yes | A valid API key |
+
+**Path parameter:** `document_id` — UUID of the document.
+
+**Query parameter:** `format` — one of `markdown`, `anki`, or `text`.
 
 **Example request**
 
 ```http
-
-GET /api/v1/documents HTTP/1.1
-
-Host: gateway-learnia.2.rahtiapp.fi
-
-X-API-Key: your-api-key
+GET /export/a1b2c3d4-0000-1111-2222-333344445555?format=markdown HTTP/1.1
+Host: export-service-learnia.2.rahtiapp.fi
+X-API-Key: dev-api-key-1-abc123
 ```
+
+**Response headers (200 OK)**
+
+| Header | Value |
+|---|---|
+| Content-Type | `text/markdown` (markdown) · `text/plain` (anki, text) |
+| Content-Disposition | `attachment; filename="materials-{id}.md"` |
+
+**Response body** — the file bytes (markdown text, Anki TSV, or plain text).
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | File returned as download |
+| 400 Bad Request | Unknown `format` value |
+| 401 Unauthorized | Missing or invalid `X-API-Key` |
+| 404 Not Found | No AI materials exist for this document |
+
+**Error example (400):**
+```json
+{ "detail": "Unsupported format 'csv'. Supported: markdown, anki, text" }
+```
+
+---
+
+## Processing Service (`/api/v1/processing`)
+
+---
+
+### POST /api/v1/processing/process — Extract text from a document file
+
+**Request headers**
+
+| Header | Required | Value |
+|---|---|---|
+| Content-Type | Yes | `multipart/form-data` |
+
+**Request body (multipart form)**
+
+| Part | Type | Required | Description |
+|---|---|---|---|
+| file | binary | Yes | PDF, PPTX, or TXT file to process |
+
+**Response body (200 OK)**
+
+```json
+{
+  "filename": "lecture3.pdf",
+  "file_type": "PDF",
+  "chunk_count": 5,
+  "chunks": [
+    { "index": 0, "text": "Neural networks are computational models...", "char_count": 420 },
+    { "index": 1, "text": "The perceptron is the simplest building block...", "char_count": 380 }
+  ]
+}
+```
+
+**Status codes**
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Text extracted and chunked |
+| 400 Bad Request | Unsupported file type or empty file |
+| 422 Unprocessable Entity | No file attached |
 # Web API deployment
 
 **NOTE: This section might have some changes along the course, please stay tunned to possible modifications. They will be discussed in Discord / Lovelace**
@@ -164,7 +664,34 @@ You must provide an architecture diagram of the system ready for production depl
 ### Deployment architecture diagram
 <img width="1575" height="1363" alt="image" src="https://github.com/user-attachments/assets/8e7c646b-d408-43dd-a024-2f2b9839668d" />
 
-The Learnia document-processing pipeline is deployed on CSC Rahti 2 (OpenShift 4) in the `learnia` namespace. All external traffic enters through an OpenShift Route with TLS edge termination at `https://gateway-learnia.2.rahtiapp.fi`. The Spring Cloud Gateway routes requests to internal services. The document-service stores metadata in PostgreSQL and publishes processing jobs to RabbitMQ. The processing-service consumes queue messages, reads the uploaded file from the shared persistent volume, extracts and chunks text, and sends an HTTP callback to update the document status. Because the storage setup uses a ReadWriteOnce volume, document-service and processing-service are scheduled onto the same Kubernetes node so they can share the uploads volume. The deployment health endpoint is available at `https://gateway-learnia.2.rahtiapp.fi/actuator/health`, which returns status `UP`.
+The Learnia platform is deployed on CSC Rahti 2 (OpenShift 4) in the `learnia` namespace. The full component set is:
+
+**External traffic path:**  
+All external HTTPS traffic enters through an OpenShift Route with TLS edge termination at `https://gateway-learnia.2.rahtiapp.fi`. Spring Cloud Gateway routes requests to the correct internal service based on URL path prefix.
+
+**Spring Boot services (Java):**
+- **auth-service** — manages API keys; validates `X-API-Key` headers on behalf of other services
+- **document-service** — stores document metadata in PostgreSQL, writes uploaded files to a shared PersistentVolumeClaim, and publishes document-processing jobs to RabbitMQ
+
+**Python services (FastAPI):**
+- **processing-service** — consumes RabbitMQ messages, reads uploaded files from the shared volume, extracts and chunks text (PDF/PPTX/TXT), and sends an HTTP callback to document-service to update the processing status
+- **ai-service** — receives chunk text from the document pipeline, calls the Groq LLM API (OpenAI-compatible), and stores the generated summary, key concepts, and flashcards in its own SQLite database
+- **export-service** — fetches materials from ai-service and converts them to Markdown, Anki TSV, or plain text for client download
+
+**Infrastructure components:**
+- **PostgreSQL** — relational database for document metadata (document-service)
+- **RabbitMQ** — asynchronous message broker between document-service and processing-service
+- **Redis** — in-process cache and token blacklist store, deployed as part of the stack (included in `docker-compose.yml`). Redis is available to the auth-service for future short-lived blacklisting of revoked API keys, complementing the current database-backed revocation mechanism.
+- **PersistentVolumeClaim (`uploads-pvc`)** — shared block storage between document-service and processing-service; `ReadWriteOnce`, so both pods are scheduled on the same node
+
+**Verified live health endpoints:**
+
+| Service | Health URL | Status |
+|---|---|---|
+| API Gateway | `https://gateway-learnia.2.rahtiapp.fi/actuator/health` | `{"status":"UP"}` |
+| Document service | `https://document-service-learnia.2.rahtiapp.fi/actuator/health` | `{"status":"UP"}` |
+| Auth service | `https://auth-service-learnia.2.rahtiapp.fi/actuator/health` | `{"status":"UP"}` |
+| AI service | `https://ai-service-learnia.2.rahtiapp.fi/health` | `{"status":"healthy"}` |
 
 ---
 
@@ -216,6 +743,65 @@ For monitoring and control, OpenShift itself provides the main operational tooli
 
 ---
 
+## Monitor and Control System
+
+The Learnia deployment uses a layered monitoring and control approach combining OpenShift-native tooling, Spring Boot Actuator, and FastAPI health endpoints.
+
+### Health endpoints (liveness and readiness probes)
+
+Every service exposes a health endpoint that OpenShift uses for its liveness and readiness probes. A pod that fails its liveness probe is automatically restarted; a pod that fails its readiness probe is removed from the load-balancer until it recovers.
+
+| Service | Health endpoint | Live response |
+|---|---|---|
+| API Gateway | `https://gateway-learnia.2.rahtiapp.fi/actuator/health` | `{"status":"UP","groups":["liveness","readiness"]}` |
+| Document service | `https://document-service-learnia.2.rahtiapp.fi/actuator/health` | `{"status":"UP","groups":["liveness","readiness"]}` |
+| Auth service | `https://auth-service-learnia.2.rahtiapp.fi/actuator/health` | `{"status":"UP","groups":["liveness","readiness"]}` |
+| AI service | `https://ai-service-learnia.2.rahtiapp.fi/health` | `{"status":"healthy","service":"ai-service"}` |
+| Processing service | `/api/v1/processing/health` (internal) | `{"status":"healthy"}` |
+| Export service | `/health` (internal) | `{"status":"healthy"}` |
+
+### OpenShift `oc` CLI — operational control
+
+All runtime operations are performed via the `oc` command-line tool against the `learnia` namespace:
+
+```bash
+# Check live pod status for all services
+oc get pods -n learnia
+
+# Stream logs from a specific deployment
+oc logs -f deployment/document-service -n learnia
+
+# Roll out a new image (e.g. after a docker push)
+oc rollout restart deployment/ai-service -n learnia
+
+# Watch rollout progress
+oc rollout status deployment/ai-service -n learnia
+
+# Rotate a secret environment variable (e.g. AI API key)
+oc set env deployment/ai-service OPENAI_API_KEY=new-key -n learnia
+
+# List all env vars for a deployment
+oc set env deployment/ai-service --list -n learnia
+```
+
+### OpenShift web console
+
+The CSC Rahti 2 web console (`https://console-openshift-console.apps.2.rahti.csc.fi`) provides:
+- Real-time per-pod CPU and memory graphs
+- Event timeline (crash loops, OOM kills, failed probes)
+- One-click rollout restart and pod scale controls
+- Build and deployment history
+
+### Spring Boot Actuator sub-endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `/actuator/health/liveness` | OpenShift liveness probe — is the JVM alive? |
+| `/actuator/health/readiness` | OpenShift readiness probe — are DB and RabbitMQ connections healthy? |
+| `/actuator/info` | Build version and Git commit metadata |
+
+---
+
 ## Deployment
 
 <details>
@@ -246,7 +832,53 @@ You must deploy the Wep API in environment similar to the one proposed in Exerci
 
 ---
 
-:pencil: *Do not need to write anything here. Deploy your API and include all necessary files in the repository*
+The Learnia API is deployed and publicly accessible on CSC Rahti 2 (OpenShift 4). All deployment manifests are in the `rahti/` directory of the repository.
+
+**Live public endpoints:**
+
+| Service | Public URL |
+|---|---|
+| API Gateway (main entry point) | `https://gateway-learnia.2.rahtiapp.fi` |
+| Document service | `https://document-service-learnia.2.rahtiapp.fi` |
+| Auth service | `https://auth-service-learnia.2.rahtiapp.fi` |
+| AI service (+ Swagger UI at `/docs`) | `https://ai-service-learnia.2.rahtiapp.fi` |
+
+**Verifying the deployment is running:**
+
+```bash
+# Gateway health — returns {"status":"UP","groups":["liveness","readiness"]}
+curl https://gateway-learnia.2.rahtiapp.fi/actuator/health
+
+# AI service health — returns {"status":"healthy","service":"ai-service"}
+curl https://ai-service-learnia.2.rahtiapp.fi/health
+
+# Auth service health — returns {"status":"UP","groups":["liveness","readiness"]}
+curl https://auth-service-learnia.2.rahtiapp.fi/actuator/health
+
+# List documents (requires a valid API key)
+curl -H "X-API-Key: <your-key>" https://gateway-learnia.2.rahtiapp.fi/api/v1/documents
+```
+
+**Deploying to Rahti from scratch:**
+
+```bash
+# 1 — Log in
+oc login https://api.2.rahti.csc.fi:6443
+
+# 2 — Create namespace
+oc new-project learnia
+
+# 3 — Apply secrets (fill values in rahti/00-secrets.yaml first)
+oc apply -f rahti/00-secrets.yaml
+
+# 4 — Apply all manifests
+oc apply -f rahti/
+
+# 5 — Confirm pods are running
+oc get pods -n learnia
+```
+
+All Dockerfiles, Kubernetes/OpenShift YAML manifests, and secrets template are in the `rahti/` directory of the repository: https://github.com/AriaAyoubi/Learnia/tree/main/rahti
 
 ---
 

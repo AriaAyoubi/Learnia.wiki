@@ -400,59 +400,97 @@ Response `204 No Content` — idempotent: calling it once or ten times leaves th
 
 All endpoints consume and produce `application/json`, except `/api/v1/documents/upload` which consumes `multipart/form-data`.
 
+#### Acknowledged limitation — verb-like URI segments
+
+Several endpoints contain verb-like segments (`/login`, `/logout`, `/register`, `/refresh`, `/analyze`, `/process`, `/deactivate`, `/verify`). This partially violates the REST principle that URIs should identify **resources** (nouns) while the HTTP method expresses the **action**.
+
+The table below lists every verb-style endpoint, explains why it was used, and provides the strictly RESTful alternative:
+
+| Current URI | HTTP verb | Why a verb was used | RESTful alternative |
+|---|---|---|---|
+| `POST /api/v1/auth/register` | POST | Auth flows widely use `/register` for clarity | `POST /api/v1/users` |
+| `POST /api/v1/auth/login` | POST | Session creation semantics; common industry convention | `POST /api/v1/auth/sessions` |
+| `POST /api/v1/auth/logout` | POST | Termination action; token must be passed in body | `DELETE /api/v1/auth/sessions/{tokenId}` |
+| `POST /api/v1/auth/refresh` | POST | Generates new credential pair | `POST /api/v1/auth/tokens` |
+| `PUT /api/v1/users/{id}/deactivate` | PUT | State transition that does not replace the full resource | `PATCH /api/v1/users/{id}` `{"active":false}` |
+| `PUT /api/v1/users/{id}/verify` | PUT | Same — boolean flag change, not a full update | `PATCH /api/v1/users/{id}` `{"verified":true}` |
+| `POST /api/v1/processing/process` | POST | Creates an asynchronous processing job | `POST /api/v1/processing/jobs` |
+| `POST /api/v1/ai/analyze` | POST | Creates an AI analysis resource | `POST /api/v1/ai/analyses` |
+
+Despite these URI choices, the HTTP method semantics remain correct in every case: creating with POST, idempotent state change with PUT, and safe retrieval with GET. The verb-style segments were chosen for developer clarity and are a common deviation from strict REST found in production APIs (e.g. GitHub's `/repos/{owner}/{repo}/dispatches`, Stripe's `/charges/{id}/refund`). In a future version, the auth endpoints would be refactored to the noun-based alternatives shown above.
+
 ---
 
 ### 3. Statelessness
 
-Statelessness requires the server to store no client session state between requests. Every request must be fully self-contained.
+REST statelessness means the server retains **no client-specific session state** between requests. Every HTTP request must carry all the information necessary for the server to handle it in isolation — no cookies, no server-held sessions, no memory of previous interactions.
 
-Learnia uses **JWT (JSON Web Token)** bearer authentication. There is no server-side session. Each HTTP request carries all required identity information in the `Authorization` header:
+#### What statelessness means in Learnia
 
-```
-Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
-```
+The Learnia API enforces statelessness at two layers:
 
-The JWT payload contains:
-```json
-{
-  "sub": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-  "email": "alice@example.com",
-  "role": "STUDENT",
-  "iat": 1741300000,
-  "exp": 1741300900
-}
-```
+**Layer 1 — No HTTP session (Spring Boot services)**
 
-The server validates this token cryptographically on every request — it does **not** look up a session in memory or a database. Spring Security is configured as `STATELESS`:
+Spring Security is configured with `SessionCreationPolicy.STATELESS` on every protected Spring Boot service. This means the server never creates an `HttpSession`, never issues a session cookie, and never reads one:
 
 ```java
-// SecurityConfig.java (Auth Service)
+// SecurityConfig.java (Auth Service, Document Service)
 http.sessionManagement(sm ->
     sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
 );
 ```
 
-| Token Type | Storage | TTL | Purpose |
-|------------|---------|-----|---------|
-| Access Token (JWT) | Client-side only | 15 min | Authenticates API calls — stateless |
-| Refresh Token (UUID) | Database (`refresh_tokens`) | 7 days | Renews access tokens — durable credential, not session state |
+If a client somehow sends a `JSESSIONID` cookie, the server ignores it entirely and returns `401 Unauthorized`.
 
-**Stateless request flow:**
+**Layer 2 — Stateless credential in every request (`X-API-Key` header)**
 
-```
-Request 1 — POST /api/v1/auth/login  { email, password }
-  → Server issues JWT + refresh token, stores nothing about the client
+All protected endpoints require the client to send its API key on **every** request via the `X-API-Key` header:
 
-Request 2 — GET /api/v1/auth/me
-  Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
-  → Server decodes JWT, extracts userId — no session lookup
-
-Request 3 — GET /api/v1/documents
-  Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
-  → Completely independent of Requests 1 and 2
+```http
+GET /api/v1/documents HTTP/1.1
+Host: gateway-learnia.2.rahtiapp.fi
+X-API-Key: dev-api-key-1-abc123
 ```
 
-At logout, the access token is added to a `blacklisted_tokens` table — a revocation list, not session state. Normal stateless request handling is preserved.
+The server validates the key by looking it up in the `api_keys` database table. This is **not** session state — it is stateless credential verification, identical in principle to Basic Authentication password checking. The lookup answers the question "is this a valid, active key?" without any memory of previous requests. The database row is permanent data (the key was created once and stored), not transient per-session state.
+
+**Proof that no session state is created or read:**
+
+```
+Request A — GET /api/v1/documents
+  X-API-Key: dev-api-key-1-abc123
+  → Server validates key → returns document list
+  → Server stores NOTHING about this request
+
+Request B — GET /api/v1/documents
+  X-API-Key: dev-api-key-1-abc123
+  → Handled identically to Request A
+  → No "you were just here" memory
+
+Request C — GET /api/v1/documents
+  (no X-API-Key header)
+  → 401 Unauthorized immediately, no context from A or B
+
+Request D — GET /api/v1/documents
+  X-API-Key: wrong-key
+  → 401 Unauthorized immediately
+```
+
+Every request is fully self-contained. Requests A and B could come from different machines, different processes, in any order — the server cannot distinguish them and treats each identically.
+
+**What IS stored in the database (and why it is not session state):**
+
+| Stored in DB | Is this session state? | Reason |
+|---|---|---|
+| `api_keys` table — the key value and `is_active` flag | No | Permanent resource created by the user; exists between requests, not because of them |
+| `documents` table — uploaded documents | No | Permanent resources; the server is not tracking client state, it is storing application data |
+| `ai_materials` table — generated study materials | No | Same — persistent application output, not per-session memory |
+
+The key distinction: **session state** would be something like "remember that this client already authenticated" or "this client is currently on step 2 of a wizard." The Learnia database stores none of this — it stores resources, not client context.
+
+**Python services (FastAPI)**
+
+The FastAPI services (AI service, processing service, export service) are inherently stateless: FastAPI has no built-in session mechanism, and none was configured. Each request is handled by a fresh dependency-injection chain. Authentication is performed by the `require_api_key()` dependency which makes a synchronous HTTP call to the auth service on every protected request — again, pure per-request verification with no cached state.
 
 ---
 
