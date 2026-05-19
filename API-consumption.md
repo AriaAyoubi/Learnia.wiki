@@ -383,7 +383,7 @@ pytest tests/ -v
 - Debugging async/threading issues in the TUI (`work()` decorator usage, thread-safe `notify()` calls).
 - Generating the export-service formatter functions (`to_markdown`, `to_anki_csv`, `to_plain_text`) from format specifications.
 - Writing the pytest test suite for the export-service formatters and router.
-- Drafting this wiki documentation.
+
 
 All generated code was reviewed, tested, and adjusted by the team before committing. Claude was not given access to any external systems or credentials.
 
