@@ -195,44 +195,74 @@ graph TD
 
 ### Screen workflow
 
+Solid arrows = screen navigation. Dashed arrows = in-place actions that stay on the same screen. Stadium shapes = modal dialogs.
+
 ```mermaid
-stateDiagram-v2
-    [*] --> LoginScreen
+flowchart TD
+    Start(["▶  App Launch"])
+    Quit(["■  Quit"])
 
-    LoginScreen --> DashboardScreen : valid API key
-    LoginScreen --> LoginScreen     : invalid key / network error
+    %% ── Main screens ──────────────────────────────────────────────
+    Login["LoginScreen\nEnter X-API-Key · Connect"]
+    Dashboard["DashboardScreen\nHealth status · Doc count · Navigation"]
 
-    DashboardScreen --> DocumentsScreen : press 1
-    DashboardScreen --> APIKeysScreen   : press 2
-    DashboardScreen --> [*]             : Quit
+    subgraph DocFlow ["Document flow"]
+        Documents["DocumentsScreen\nDocument list table"]
+        Detail["DocumentDetailScreen\nSummary · Key Concepts · Flashcards"]
+        Quiz["QuizScreen\nFlashcard self-assessment"]
+    end
 
-    DocumentsScreen --> DashboardScreen      : Esc
-    DocumentsScreen --> UploadModal          : press U
-    DocumentsScreen --> DocumentDetailScreen : press Enter on row
-    DocumentsScreen --> DocumentsScreen      : D (delete) / A (analyze) / R (refresh)
+    subgraph KeyFlow ["API key flow"]
+        APIKeys["APIKeysScreen\nAPI keys table"]
+    end
 
-    UploadModal --> DocumentsScreen : submit or cancel
+    %% ── Modal dialogs ─────────────────────────────────────────────
+    UploadModal(["UploadModal\nTitle + File path"])
+    DeleteDocModal(["DeleteModal\nConfirm document deletion"])
+    ExportModal(["ExportModal\nFormat + Save path"])
+    NewKeyModal(["NewKeyModal\nUser ID + Note"])
+    KeyCreatedModal(["KeyCreatedModal\nKey value · Copy to clipboard"])
+    RevokeModal(["RevokeModal\nConfirm key revocation"])
 
-    DocumentDetailScreen --> DocumentsScreen  : Esc
-    DocumentDetailScreen --> QuizScreen       : press Q (flashcards available)
-    DocumentDetailScreen --> ExportModal      : press E (materials available)
-    DocumentDetailScreen --> DocumentDetailScreen : A (analyze) / X (delete materials)
+    %% ── Transitions ───────────────────────────────────────────────
+    Start --> Login
 
-    ExportModal --> DocumentDetailScreen : export or cancel
+    Login -->|"✓  valid key"| Dashboard
+    Login -->|"✗  invalid / error"| Login
 
-    QuizScreen --> DocumentDetailScreen : Esc
-    QuizScreen --> QuizScreen           : Space (reveal) / Y / N / R (retry)
+    Dashboard -->|"press  1"| Documents
+    Dashboard -->|"press  2"| APIKeys
+    Dashboard -->|"Ctrl+Q"| Quit
 
-    APIKeysScreen --> DashboardScreen : Esc
-    APIKeysScreen --> NewKeyModal     : press N
-    APIKeysScreen --> RevokeModal     : press R on selected key
+    %% Document flow
+    Documents -->|"Esc"| Dashboard
+    Documents -->|"U  — upload"| UploadModal
+    Documents -->|"Enter — open row"| Detail
+    Documents -->|"D  — delete"| DeleteDocModal
+    Documents -.->|"A  analyze · R  refresh"| Documents
 
-    NewKeyModal --> KeyCreatedModal : key created
-    NewKeyModal --> APIKeysScreen   : cancel
+    UploadModal   -->|"Submit / Cancel"| Documents
+    DeleteDocModal -->|"Confirm / Cancel"| Documents
 
-    KeyCreatedModal --> APIKeysScreen : dismiss
+    Detail -->|"Esc"| Documents
+    Detail -->|"Q  — quiz  (flashcards loaded)"| Quiz
+    Detail -->|"E  — export  (materials loaded)"| ExportModal
+    Detail -.->|"A  analyze · X  delete materials"| Detail
 
-    RevokeModal --> APIKeysScreen : confirm or cancel
+    ExportModal -->|"Export / Cancel"| Detail
+
+    Quiz -->|"Esc"| Detail
+    Quiz -.->|"Space reveal · Y · N · R retry"| Quiz
+
+    %% API key flow
+    APIKeys -->|"Esc"| Dashboard
+    APIKeys -->|"N  — new key"| NewKeyModal
+    APIKeys -->|"R  — revoke"| RevokeModal
+
+    NewKeyModal    -->|"Created"| KeyCreatedModal
+    NewKeyModal    -->|"Cancel"| APIKeys
+    KeyCreatedModal -->|"Dismiss"| APIKeys
+    RevokeModal    -->|"Confirm / Cancel"| APIKeys
 ```
 
 ## Client implementation
