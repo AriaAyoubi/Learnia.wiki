@@ -392,9 +392,9 @@ All generated code was reviewed, tested, and adjusted by the team before committ
 # Resources allocation
 |**Task** | **Student**|**Estimated time**|
 |:------: |:----------:|:----------------:|
-| TUI client design and implementation (all screens, API client, quiz) | Seyedehsahar Fatemi Abhari | 20h |
+| TUI client design and implementation (all screens, API client, quiz) | Seyedehsahar Fatemi Abhari | 17h |
 | Export service design, implementation, and tests | Seyedehsahar Fatemi Abhari | 10h |
 | Wiki documentation for Deadline 5 | Seyedehsahar Fatemi Abhari | 4h |
 | TUI testing and code review | Amirhossein Ayoubi Khosroshahi | 15h |
-| Export service deployment on Rahti and integration testing | Amirhossein Ayoubi Khosroshahi | 10h |
+| Export service deployment on Rahti and integration testing | Amirhossein Ayoubi Khosroshahi | 12h |
 | Export service README and auxiliary service documentation | Amirhossein Ayoubi Khosroshahi | 4h |
