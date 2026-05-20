@@ -45,9 +45,7 @@ You can get a maximum of 5 points after completing the Analysis and Reflection s
 ## Student name
 ---
 
-
-
-:pencil2: *Write the name of the student that wrote this section*
+Amirhossein Ayoubi Khosroshahi
 
 ---
 ## Future Work
@@ -65,9 +63,11 @@ Explain how you would improve your RESTful API and your client application. Try 
 
 ---
 
+The most immediate improvement would be completing the **question-service and quiz-service**, which currently exist only as stubs. The database schemas are already defined, so the next step is implementing the CRUD endpoints and connecting them to the AI-generated flashcards stored in the content-service — this would close the loop between uploading a document and actually studying from it.
 
+A second important improvement is wiring **vector embeddings** into the processing pipeline. The content-service already has an `embeddings` table with a `vector(1536)` column and a pgvector IVFFlat index, but the processing-service never calls OpenAI's embedding API to populate it. Adding this would enable semantic search over document chunks, making the AI responses far more accurate than the current approach of simply truncating the first 12,000 characters.
 
-:pencil2: *Write here your text*
+On the security side, API keys currently have no expiry date. Adding an `expires_at` column and a key rotation flow would make the auth model production-ready. The key creation endpoint (`POST /api/v1/auth/keys`) is also completely open — intentional for development bootstrapping but would need to be restricted for a real deployment.
 
 ---
 
@@ -86,8 +86,11 @@ Discuss in this section the things that you would have done differently if you s
 
 ---
 
+The biggest lesson was to **design the async pipeline on paper before writing any code**. The document processing flow involves six services communicating across HTTP, AMQP, and a shared filesystem. We discovered mismatches only at integration testing: the RabbitMQ queue name was `document.processing` in the Java publisher but `document_processing` (underscore) in the Python consumer's default config, and the file path stored in the database used `/uploads/...` while the Docker volume mounted at `/app/uploads/...`. These were easy fixes but cost time because we caught them late. A sequence diagram specifying every field name, URL, and path convention upfront would have prevented this entirely.
 
-:pencil2: *Write here your text*
+I would also **set up the Rahti deployment environment early**. We encountered the ARM64/AMD64 architecture mismatch when pushing Docker images to CSC Rahti 2 only near the deadline, because development happened on Apple Silicon Macs. Running one deployment mid-project would have revealed infrastructure constraints — like ReadWriteOnce PVC requiring pod affinity — while there was still time to address them calmly.
+
+Finally, I would write tests in parallel with implementation. Several Python relative import bugs (`.processors` instead of `..processors`) were only caught during test writing, not during development.
 
 ---
 
@@ -108,7 +111,9 @@ Comment where you encountered the main difficulties while doing your project wor
 
 ---
 
-:pencil2: *Write here your text*
+The most difficult part was the **asynchronous document processing pipeline**. The challenge was not any individual component — RabbitMQ, pdfplumber, tiktoken, and httpx are all straightforward in isolation. The difficulty was that the pipeline spans two programming languages, three services, a message queue, and a shared filesystem volume. A failure anywhere — a wrong field name in the JSON message, a path mismatch between containers, a Python import error — produces a silent `FAILED` status with minimal information about where the breakdown occurred. Learning to add structured logging at each stage so failures could be traced was something I wish I had done from the start.
+
+The **easiest part was the export service**. The scope was clearly defined: fetch JSON from the ai-service, convert to one of three text formats, return as a file download. No database, no message queues, no cross-service state. The three formatters (Markdown, Anki TSV, plain text) were easy to implement and test in isolation. Having a well-scoped, self-contained component was a good counterbalance to the complexity of the main pipeline.
 
 ---
 
@@ -128,7 +133,11 @@ Make sincere comments about the course. How this course could be improved? What 
 
 ---
 
-:pencil2: *Write here your text*
+The incremental deadline structure worked well — having to deliver a working API before adding the client forced design decisions to be made explicitly rather than discovered by accident during coding.
+
+The area most in need of improvement is **deployment guidance**. The Rahti/OpenShift environment has constraints not covered in course materials: the registry requires images to be mirrored because nodes have limited Docker Hub access, ReadWriteOnce volumes can only be mounted by a single node requiring pod affinity configuration, and the `oc` CLI workflow is very different from `docker-compose`. A single worked example translating a two-container Compose file into Rahti manifests would have saved significant time.
+
+What should remain unchanged is the freedom to choose the technology stack. Being able to mix Java/Spring Boot and Python/FastAPI — and making them communicate — reflects how real backend systems are built and made the project genuinely interesting.
 
 ---
 
