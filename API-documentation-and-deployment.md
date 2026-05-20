@@ -946,7 +946,7 @@ All Dockerfiles, Kubernetes/OpenShift YAML manifests, and secrets template are i
 # Use of AI
 
 :pencil: If you have use AI during this deliverable, explain what tool/s you have used and how. 
-We used Claude Code as a coding assistant during this deliverable. It helped with writing parts of the wiki documentation and generating the architecture diagram. All content was reviewed and adjusted by us before publishing.
+Claude helped with writing parts of the wiki documentation and generating the architecture diagram. All content was reviewed and adjusted by us before publishing.
 
 
 # Resources allocation
