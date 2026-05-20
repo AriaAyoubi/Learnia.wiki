@@ -135,9 +135,9 @@ Make sincere comments about the course. How this course could be improved? What 
 
 The incremental deadline structure worked well — having to deliver a working API before adding the client forced design decisions to be made explicitly rather than discovered by accident during coding.
 
-The area most in need of improvement is **deployment guidance**. The Rahti/OpenShift environment has constraints not covered in course materials: the registry requires images to be mirrored because nodes have limited Docker Hub access, ReadWriteOnce volumes can only be mounted by a single node requiring pod affinity configuration, and the `oc` CLI workflow is very different from `docker-compose`. A single worked example translating a two-container Compose file into Rahti manifests would have saved significant time.
+The deployment materials provided for CSC Rahti were well-prepared and covered the necessary steps clearly. Having worked examples and documentation for OpenShift made what could have been a very intimidating environment manageable even without prior Kubernetes experience.
 
-What should remain unchanged is the freedom to choose the technology stack. Being able to mix Java/Spring Boot and Python/FastAPI — and making them communicate — reflects how real backend systems are built and made the project genuinely interesting.
+What should remain unchanged is the freedom to choose the technology stack. Being able to mix Java/Spring Boot and Python/FastAPI — and making them communicate — reflects how real backend systems are built and made the project genuinely interesting. The incremental deadline structure should also stay as it is, since it forced good habits around design and documentation.
 
 ---
 
