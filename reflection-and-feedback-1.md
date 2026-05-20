@@ -107,10 +107,9 @@ Comment where you encountered the main difficulties while doing your project wor
 
 ---
 
-The hardest part was the file path bug between the document service and processing service on Rahti. The document service wrote files under `/app/uploads/` but the processing service was looking for them under `/uploads/`. The fix was one line but finding it took hours of reading logs and exec-ing into pods.
+The hardest part was making the API accessible and testable. Getting all services deployed and running together took more time than expected, and there were several configuration issues along the way.
 
-We also had issues with unit tests failing because of a Java version mismatch, which was confusing at first because the error message was not pointing to the real cause.
-
+The easiest part was building the export service because it had a clear and simple goal, and everything worked as expected without many surprises.
 
 ---
 
