@@ -128,7 +128,6 @@ Make sincere comments about the course. How this course could be improved? What 
 
 ---
 
-The incremental deadlines were genuinely useful — they forced decisions early and prevented the usual last-minute panic.
 
 The main thing I'd change is the deployment guidance. Rahti/OpenShift has a lot of constraints (non-root containers, PVC behaviour, Route objects) that aren't in the course material, and figuring them out from scratch took a lot of time. Even one exercise session on deploying to Rahti would help a lot.
 
