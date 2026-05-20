@@ -378,7 +378,7 @@ pytest tests/ -v
 
 # Use of AI
 
-Claude Code was used to help with some parts of the wiki documentation. All content was reviewed and adjusted by us.
+Claude Code was used to help with some parts of the wiki documentation such as generating the Mermaid diagrams (screen layout and workflow). All content was reviewed and adjusted by us.
 
 ---
 
