@@ -66,6 +66,7 @@ Explain how you would improve your RESTful API and your client application. Try 
 
 Keys never expire. I'd add short-lived tokens with a refresh mechanism so leaked keys become useless quickly.
 I would add a quiz history service to store scores over time, so students can track their progress and see which topics they keep getting wrong.
+The database already has a vector column for embeddings but it is never used. I'd connect it to an embedding API so the AI can search document chunks semantically instead of just cutting off at a character limit.
 
 ---
 
