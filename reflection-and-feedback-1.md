@@ -63,13 +63,9 @@ Explain how you would improve your RESTful API and your client application. Try 
 
 ---
 
-The API is missing pagination — right now `GET /documents` returns everything at once, which won't scale. I'd add `?page` and `?size` parameters.
 
-Keys never expire, which is a security risk. I'd add short-lived tokens with a refresh mechanism so leaked keys become useless quickly.
-
-The document upload relies on a shared PVC, so the service can't scale horizontally. Moving files to object storage like MinIO would fix that.
-
-For the TUI, I'd add a proper progress bar for uploads and let users configure the service URLs from a settings screen instead of environment variables.
+Keys never expire. I'd add short-lived tokens with a refresh mechanism so leaked keys become useless quickly.
+I would add a quiz history service to store scores over time, so students can track their progress and see which topics they keep getting wrong.
 
 ---
 
