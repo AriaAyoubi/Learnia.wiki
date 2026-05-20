@@ -946,13 +946,13 @@ All Dockerfiles, Kubernetes/OpenShift YAML manifests, and secrets template are i
 # Use of AI
 
 :pencil: If you have use AI during this deliverable, explain what tool/s you have used and how. 
-ChatGPT was used . It was used to help explain deployment concepts and to write some parts of wiki.
+We used Claude Code as a coding assistant during this deliverable. It helped with writing parts of the wiki documentation and generating the architecture diagram. All content was reviewed and adjusted by us before publishing.
 
 
 # Resources allocation
 |**Task** | **Student**|**Estimated time**|
 |:------: |:----------:|:----------------:|
-| API documentation, deployment architecture diagram, tools description, CSC Rahti deployment and debugging, and wiki completion for Deadline 4 | Seyedehsahar Fatemi Abhari | 27 h | 
-|||| 
-|||| 
-|||| 
+| API documentation, deployment architecture diagram, and wiki completion | Seyedehsahar Fatemi Abhari | 14h |
+| CSC Rahti deployment, debugging, and tools description | Seyedehsahar Fatemi Abhari | 13h |
+| Code review and endpoint testing | Amirhossein Ayoubi Khosroshahi | 15h |
+| Deployment verification and monitoring setup | Amirhossein Ayoubi Khosroshahi | 12h |
