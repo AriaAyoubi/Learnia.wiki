@@ -84,11 +84,9 @@ Discuss in this section the things that you would have done differently if you s
 
 ---
 
-I would set up a shared `docker-compose` with all services from day one. Most of the hard bugs only showed up when everything ran together — by that point they took much longer to fix than they would have earlier.
+I would use more descriptive commit messages from the start to make it easier to track what changed and why.
 
-I'd also agree on the JSON field names between services before writing any code. We had a mismatch between the document service and processing service that cost a few hours to track down.
-
-And I'd write tests for the controller layer earlier. The document service controller was refactored twice and I had to re-test everything manually in Swagger each time.
+And I'd write tests for the controller layer earlier. The document service controller was refactored twice and we had to re-test everything manually in Swagger each time.
 
 ---
 
