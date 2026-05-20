@@ -109,9 +109,8 @@ Comment where you encountered the main difficulties while doing your project wor
 
 The hardest part was the file path bug between the document service and processing service on Rahti. The document service wrote files under `/app/uploads/` but the processing service was looking for them under `/uploads/`. The fix was one line but finding it took hours of reading logs and exec-ing into pods.
 
-Another painful issue was Java 25 breaking Mockito — all unit tests that mocked Spring beans failed with an `InaccessibleObjectException`. It took a while to figure out the problem was the JVM version, not the tests themselves.
+We also had issues with unit tests failing because of a Java version mismatch, which was confusing at first because the error message was not pointing to the real cause.
 
-The easiest part was building the export service. The scope was clear and focused, and it went from zero to passing tests in one afternoon.
 
 ---
 
